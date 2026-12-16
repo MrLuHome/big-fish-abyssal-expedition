@@ -242,7 +242,32 @@ func _draw_status_card(ox: float, oy: float) -> void:
 	_txt("生命  %d / %d" % [GameManager.hp, GameManager.max_hp], bar_x, y + 86, 16, Color(0.86, 0.92, 0.98), 600)
 	if GameManager.shield > 0:
 		_txt("护盾  %d / %d" % [GameManager.shield, GameManager.max_shield], bar_x + 162, y + 86, 16, Color(0.62, 0.84, 1.0), 600)
-	if hp_ratio < 0.3:
+	var hud_player := GameManager.player as Player
+	var invincible_cast := (hud_player != null and hud_player.is_invincible()
+		and hud_player.action_skill != null and hud_player.action_skill.grants_invincibility)
+	# Facing compass: the chibi sprite is camera-facing (left/right mirrored),
+	# so this keeps the arrow-key facing direction readable for all 8 directions.
+	if hud_player != null:
+		var cpos := Vector2(x + w - 32.0, y + 42.0)
+		draw_circle(cpos, 20.0, Color(0.02, 0.03, 0.045, 0.92))
+		draw_arc(cpos, 20.0, 0.0, TAU, 32, Color(accent.r, accent.g, accent.b, 0.58), 1.4, true)
+		for k in 4:
+			var ang := float(k) * PI * 0.5
+			var dv := Vector2(cos(ang), sin(ang))
+			draw_line(cpos + dv * 14.5, cpos + dv * 18.5, Color(0.55, 0.68, 0.8, 0.55), 1.3)
+		var fd := Vector2(hud_player.aim_dir.x, hud_player.aim_dir.z)
+		if fd.length_squared() > 0.001:
+			fd = fd.normalized()
+			var tip := cpos + fd * 13.0
+			var perp := Vector2(-fd.y, fd.x)
+			var base := cpos - fd * 4.0
+			draw_colored_polygon(PackedVector2Array([tip, base + perp * 6.5, base - fd * 2.5, base - perp * 6.5]),
+				accent.lerp(Color.WHITE, 0.35))
+		draw_circle(cpos, 2.4, accent.lerp(Color.WHITE, 0.65))
+	if invincible_cast:
+		_txt("◆ 无敌施放中", x + w - 20, y + 86, 16,
+			Color(1.0, 0.88, 0.52, _pulse(8.0, 0.72, 1.0)), 700, HORIZONTAL_ALIGNMENT_RIGHT, 150)
+	elif hp_ratio < 0.3:
 		_txt("生命垂危", x + w - 20, y + 86, 16, Color(1.0, 0.52, 0.44, _pulse(6.0, 0.5, 1.0)), 700, HORIZONTAL_ALIGNMENT_RIGHT, 110)
 
 
@@ -384,7 +409,7 @@ func _draw_controls_hint(ox: float, oy: float, sw: float, sh: float) -> void:
 		Color(0.3, 0.43, 0.58, 0.28 * a), 1, 5)
 	_ctxt("↑ ↓ ← → 移动并转向  ·  A S D / F G H / Q W E R T Y 十二技能  ·  空格 闪避（可取消后摇）", cx, hy, 17,
 		Color(0.76, 0.87, 0.97, 0.94 * a), 500, 920.0)
-	_ctxt("初阶 → 进阶 → 高阶 → 禁式 → 终式  ·  Y 为充能 100 的全屏大招  ·  极限闪避：慢动作 + 充能", cx, hy + 24.0, 15,
+	_ctxt("初阶 → 终式  ·  Y 为充能 100 的全屏终式  ·  H 起大范围招式施放期间无敌  ·  极限闪避：慢动作 + 充能", cx, hy + 24.0, 15,
 		Color(0.64, 0.78, 0.91, 0.8 * a), 400, 920.0)
 
 
@@ -474,6 +499,8 @@ func _draw_skill_bar(ox: float, oy: float, sw: float, sh: float) -> void:
 		var tier_t := float(i) / float(maxi(SKILL_SLOTS.size() - 1, 1))
 		var tint := accent.lerp(Color.WHITE, 0.4 + 0.28 * tier_t)
 		var active_skill := player != null and skill != null and player.action_skill == skill
+		var grants_invincible := skill != null and skill.grants_invincibility
+		var invincible_now := active_skill and grants_invincible and player.is_invincible()
 		var is_fed: bool = _slot_feedback["slot"] == slot and float(_slot_feedback["t"]) > 0.0
 		var border := Color(accent.r, accent.g, accent.b, 0.45)
 		var bg := Color(accent.r * 0.075 + 0.025, accent.g * 0.075 + 0.03, accent.b * 0.075 + 0.04, 0.9)
@@ -484,6 +511,9 @@ func _draw_skill_bar(ox: float, oy: float, sw: float, sh: float) -> void:
 		if active_skill:
 			border = accent_soft.lerp(Color.WHITE, 0.45)
 			bg = Color(accent.r * 0.18 + 0.03, accent.g * 0.18 + 0.03, accent.b * 0.18 + 0.04, 0.97)
+		if invincible_now:
+			border = Color(1.0, 0.86, 0.5, 0.72 + 0.28 * _pulse(13.0))
+			bg = Color(0.24, 0.17, 0.055, 0.97)
 		if is_fed:
 			border = Color(1.0, 0.42, 0.35, 0.9 + 0.1 * _pulse(22.0))
 			bg = Color(0.16, 0.05, 0.045, 0.92)
@@ -492,6 +522,16 @@ func _draw_skill_bar(ox: float, oy: float, sw: float, sh: float) -> void:
 		var icon_tint := tint if ready else Color(tint.r, tint.g, tint.b, 0.36)
 		var icon_path := _slot_icon_path(slot)
 		_draw_icon(icon_path, Rect2(x + 11.0, slot_y + 11.0, 42.0, 42.0), icon_tint)
+		# Golden shield pip = this large-area skill grants invincibility while cast.
+		if grants_invincible:
+			var sx := x + slot_w - 8.5
+			var sy := slot_y + 9.0
+			var shield_pts := PackedVector2Array([
+				Vector2(sx, sy - 5.5), Vector2(sx + 4.6, sy - 3.2), Vector2(sx + 4.2, sy + 2.2),
+				Vector2(sx, sy + 5.8), Vector2(sx - 4.2, sy + 2.2), Vector2(sx - 4.6, sy - 3.2),
+			])
+			draw_colored_polygon(shield_pts, Color(1.0, 0.85, 0.43, 0.94))
+			draw_circle(Vector2(sx, sy + 0.5), 1.6, Color(0.2, 0.13, 0.03, 0.9))
 		# key label above the slot (always reflects current bindings)
 		_ctxt(key_text, x + slot_w * 0.5, key_y, 14, Color(0.76, 0.86, 0.97, 0.98) if ready else Color(0.52, 0.62, 0.73, 0.9), 700, slot_w + 18.0)
 		# cooldown mask
@@ -512,6 +552,10 @@ func _draw_skill_bar(ox: float, oy: float, sw: float, sh: float) -> void:
 			if mask_h > 0.7:
 				draw_line(Vector2(x + 4.0, top), Vector2(x + slot_w - 4.0, top), Color(accent.r, accent.g, accent.b, 0.62), 1.5)
 			_ctxt("%.1f" % cd, x + slot_w * 0.5, slot_y + 42.0, 21, Color(0.95, 0.97, 1.0), 700, slot_w)
+		if invincible_now:
+			# Replace the cooldown number with a bright, unmistakable state label.
+			draw_rect(Rect2(x + 3.5, slot_y + 22.0, slot_w - 7.0, 28.0), Color(0.19, 0.12, 0.025, 0.90), true)
+			_ctxt("无敌", x + slot_w * 0.5, slot_y + 43.0, 18, Color(1.0, 0.93, 0.68), 800, slot_w)
 	# dodge slot on the right, visually separated from the twelve skills
 	var dx := x0 + skills_w + DODGE_GAP
 	var drect := Rect2(dx, slot_y, slot_w, slot_w)

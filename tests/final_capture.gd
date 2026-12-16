@@ -57,8 +57,10 @@ func _ready() -> void:
 	SaveManager.load_data()
 	main = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
-	await wait_until(func() -> bool: return bool(main.get("_booted")) and not SceneRouter.is_covered(), 10.0)
-	await real_wait(0.45)
+	await wait_until(func() -> bool:
+		return bool(main.get("_booted")) and SceneRouter._get_rect().color.a < 0.02, 10.0)
+	await real_wait(0.55)
+	print("BOOT capture fade alpha=", SceneRouter._get_rect().color.a)
 
 	# ── Menu: three fish outfits + overlays ─────────────────────────────────
 	await shot("new_menu_sword")
@@ -153,6 +155,22 @@ func _ready() -> void:
 	await frames(3)
 	await wait_until(func() -> bool: return p.action_elapsed >= 0.86 and p.action_skill != null and p.action_skill.slot == &"skill_10", 2.0)
 	await shot("new_skill10_swordrain")
+	if p.is_invincible():
+		var hp_before_block: int = GameManager.hp
+		var fake_hit := HitEvent.new()
+		fake_hit.attacker = null
+		fake_hit.target = p
+		fake_hit.damage = 18.0
+		fake_hit.hit_level = GameConstants.HitLevel.HEAVY
+		fake_hit.hit_position = p.global_position + Vector3(0.0, 1.2, 0.0)
+		fake_hit.hit_direction = Vector3(0.0, 0.0, 1.0)
+		fake_hit.knockback = 2.0
+		fake_hit.hitstun = 0.2
+		fake_hit.metadata["source_name"] = "深渊试炼"
+		var blocked_applied: bool = p.receive_enemy_hit(fake_hit)
+		await wait(0.10)
+		await shot("new_invincible_block")
+		print("CAPTURE invincible_block applied=", blocked_applied, " hp=", hp_before_block, "->", GameManager.hp)
 	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 4.0)
 	HitstopManager.clear()
 	await real_wait(2.2)

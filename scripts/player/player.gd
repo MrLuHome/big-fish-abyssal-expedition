@@ -70,6 +70,7 @@ var _was_input_blocked := false
 var _request_count := 0
 var _input_blocked_cleared := false
 var _last_damage_source := ""
+var _invincible_hint_given := false
 
 
 func _ready() -> void:
@@ -276,6 +277,7 @@ func _on_cast_requested(skill: SkillData) -> void:
 	action_duration = skill.total_time()
 	action_start = Vector3(global_position.x, 0.0, global_position.z)
 	action_empowered = empowered_mult > 1.001
+	_invincible_hint_given = false
 	# Holding an arrow key while pressing a skill turns first, then casts: the
 	# keyboard direction is the only aiming input in the game.
 	_face_move_input()
@@ -527,7 +529,13 @@ func _physics_dodge(delta: float) -> void:
 func is_invincible() -> bool:
 	if fsm.state == GameConstants.PlayerState.DEAD:
 		return true
-	return fsm.state == GameConstants.PlayerState.DODGE and dodge_elapsed <= DODGE_IFRAMES
+	if fsm.state == GameConstants.PlayerState.DODGE and dodge_elapsed <= DODGE_IFRAMES:
+		return true
+	# Large-area skills (H..Y, i.e. skill_6..skill_12) are fully invulnerable
+	# from cast start through recovery. Normal attacks and dashes are not.
+	return (fsm.state == GameConstants.PlayerState.ACTION
+		and action_skill != null
+		and action_skill.grants_invincibility)
 
 
 func can_be_hit() -> bool:
@@ -546,6 +554,14 @@ func receive_enemy_hit(hit: HitEvent) -> bool:
 			hit.metadata["evaded_perfect"] = true
 		else:
 			hit.metadata["evaded_perfect"] = false
+			if fsm.state == GameConstants.PlayerState.ACTION and action_skill != null and action_skill.grants_invincibility:
+				hit.metadata["evaded_skill_invincible"] = true
+				if not _invincible_hint_given:
+					_invincible_hint_given = true
+					GameManager.notify("大范围招式 · 无敌施放，伤害无效", Color(1.0, 0.88, 0.55))
+					VFXPoolManager.spawn_flare(global_position + Vector3(0, 1.2, 0), Color(1.0, 0.87, 0.5), 2.3, 0.28, 3.4, 3, "cross")
+					VFXPoolManager.flash_light(global_position + Vector3(0, 1.1, 0), Color(1.0, 0.83, 0.45), 2.2, 4.2, 0.20, 3)
+					AudioManager.play_sfx("perfect_dodge", -7.0, 0.8, 0.03)
 		return false
 	var source := str(hit.metadata.get("source_name", "深渊"))
 	var before_hp := GameManager.hp
@@ -717,4 +733,5 @@ func debug_snapshot() -> Dictionary:
 		"dodge_cd": dodge_cd_remaining, "dodge_elapsed": dodge_elapsed, "invincible": is_invincible(),
 		"empowered": empowered_mult, "requests": _request_count, "resonance": resonance_counter,
 		"facing": aim_dir, "aim": aim_point, "pos": global_position,
+		"grants_invincibility": action_skill.grants_invincibility if action_skill != null else false,
 	}

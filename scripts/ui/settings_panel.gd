@@ -260,7 +260,7 @@ func _on_quality_pressed(qid: String) -> void:
 
 func _build_controls(content: VBoxContainer) -> void:
 	content.add_child(_section_title("操作键位", "KEYBOARD (DEFAULT)   /   FULL REMAPPING"))
-	var note := UIKit.label("默认纯键盘：方向键移动并转向 · A S D / F G H / Q W E R T Y 施放 12 个技能 · 空格闪避 · Enter 交互 · Esc 暂停。点击「更改」后按下新按键（也支持鼠标键），冲突时自动交换。手柄固定映射：左摇杆移动 · A/X/Y/B / LB/RB / LT/RT / 十字键施放 12 技能 · L3 闪避 · Back 交互 · Start 暂停。",
+	var note := UIKit.label("默认纯键盘：方向键移动并转向 · A S D / F G H / Q W E R T Y 施放 12 个技能 · 空格闪避 · Enter 交互 · Esc 暂停。H 起大范围招式施放期间无敌（HUD 金盾标识）。点击「更改」后按下新按键（也支持鼠标键），冲突时自动交换。手柄固定映射：左摇杆移动 · A/X/Y/B / LB/RB / LT/RT / 十字键施放 12 技能 · L3 闪避 · Back 交互 · Start 暂停。",
 		15, Color(0.54, 0.66, 0.79), 400, true)
 	content.add_child(note)
 	var grid := GridContainer.new()

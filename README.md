@@ -7,15 +7,17 @@
 这是按《火柴人：深渊远征 — Godot PC 端开发与极致战斗表现规范 v2.0 修订版（正文 v2.1）》实现的
 **可游玩纵向切片 + 完整系统骨架**，并在 v1.0.0 改造为「DeepSeek 大肥鱼」主角与纯键盘 12 技能玩法：
 主菜单 → 三职业大肥鱼 → 四个房间 → 三选一构筑 → 传送门 → 三阶段 Boss → 远征结算。
-存档、永久成长、19 项全键位重映射、三档 PC 画质与可访问性开关均已保留。全部美术、音频、图标由仓库内脚本程序化生成，无外部下载素材。
+存档、永久成长、19 项全键位重映射、三档 PC 画质与可访问性开关均已保留。除用户提供的角色参考图 `art/player/reference.webp` 外，其余美术、音频、图标均由仓库内脚本程序化生成或处理，无外部下载素材。
 
 ![主菜单：霜鳍剑客](docs/screenshots/menu_sword.png)
 
 | 战斗：潮刃命中 | 全屏终式：万剑归宗 |
 |---|---|
 | ![战斗命中](docs/screenshots/combat_hit.png) | ![全屏终式](docs/screenshots/ultimate_aura.png) |
-| **三职业大肥鱼穿搭** | **Boss：深渊领主·巴洛尔** |
-| ![枪手](docs/screenshots/menu_gun.png) ![拳手](docs/screenshots/menu_fist.png) | ![Boss](docs/screenshots/boss.png) |
+| **大范围招式施放中：无敌 + 金环** | **三职业鲸鱼女仆穿搭** |
+| ![无敌施放](docs/screenshots/invincible_block.png) | ![枪手](docs/screenshots/menu_gun.png) ![拳手](docs/screenshots/menu_fist.png) |
+| **Boss：深渊领主·巴洛尔** | **远征结算** |
+| ![Boss](docs/screenshots/boss.png) | ![结算](docs/screenshots/result.png) |
 
 ---
 
@@ -44,7 +46,7 @@
 | 交互 / 传送门 | **Enter** | 靠近传送门后进入下一层（原 F 已让位给技能 4） |
 | 暂停 / 设置 | **Esc** | 或点击右上角暂停按钮 |
 
-- **朝向规则**：待机/移动时按住方向键即转向；按住方向键同时按技能会先转向再出招；动作与闪避期间锁定方向，收招后恢复方向键转向。没有鼠标瞄准、没有准星吸附、没有目标锁定。
+- **朝向规则**：待机/移动时按住方向键即转向；按住方向键同时按技能会先转向再出招；动作与闪避期间锁定方向，收招后恢复方向键转向。没有鼠标瞄准、没有准星吸附、没有目标锁定。鲸鱼女仆立绘左右移动会镜像；HUD 左上角**朝向罗盘**实时指示 8 向朝向（配合方向键与技能方向）。
 - **19 项可重映射**：4 个移动 + 闪避 + 12 技能 + 交互 + 暂停。**设置 → 操作键位** 可逐项改键，冲突自动交换旧绑定，一键恢复默认；HUD 键帽、菜单技能格、暂停速查、传送门提示均动态读取当前绑定。
 - **固定手柄映射**：左摇杆移动 · A/X/Y/B = 技能 1–4 · LB/RB = 技能 5/6 · LT/RT = 技能 7/8 · 十字键上/下/左/右 = 技能 9–12 · L3 闪避 · Back 交互 · Start 暂停。
 - **输入缓冲 0.16s**：动作收招最后 0.16s 内按下的任意技能或闪避会被缓存，并在收招结束瞬间无缝接出。
@@ -66,17 +68,20 @@
 - 也可以「不取刻印 · 回复 8 生命」。清房护盾 `8 + 壁垒刻印等级 × 4`。
 - 旧版《火柴人：深渊远征》存档：首次启动会从旧 `app_userdata` 目录自动搬迁；**进度、精华、设置保留，旧键位重置为新的 19 项默认方案**。
 
-### 2.2 主角：DeepSeek 大肥鱼（三种穿搭，一眼可辨）
+### 2.2 主角：DeepSeek 鲸鱼女仆「大肥鱼」（按参考图重做 + 三种穿搭）
 
-| 职业 | 大肥鱼造型与穿搭 | 色彩 | 战斗身份 |
+参照用户提供的蓝发鲸鱼女仆图重做：**深蓝→青绿渐变长发、蓝色大眼、白色蕾丝发饰、鲸鱼耳饰、蓝白女仆装、围裙鲸鱼刺绣、鲸尾、白袜蓝鞋**。`tools/generate_chibi_sprites.py` 从 `art/player/reference.webp` 抠出透明角色（528×680，去除右上角视频播放按钮），再生成三套可辨穿搭：
+
+| 职业 | 鲸鱼女仆造型与穿搭 | 色彩 | 战斗身份 |
 |---|---|---|---|
-| **霜鳍剑客**（剑士） | 圆滚滚蓝色大肥鱼 + **船长帽 / 冰蓝披风 / 霜刃长剑**，尾部霜纹 | 冰蓝 × 月白 | 近战 / 位移 / 剑阵；浪客身法：闪避冷却 −0.10s |
-| **星炮枪手**（枪手） | **飞行帽 + 护目镜 + 琥珀围巾 + 双鳍星环炮 / 弹药带** | 炽金 × 暖橙 | 远程 / 穿透 / 弹幕；星炮校准：暴击率 +4% |
-| **熔岩拳手**（拳手） | **赤焰头带 + 重拳套 + 冠军腰带**，腹鳞熔光 | 珊瑚橙 × 熔岩紫 | 近身 / 控制 / 浮空；熔岩体魄：受伤 −6%，重击系削韧 +15% |
+| **霜鳍剑客**（剑士） | 参考图原色女仆装 + **蓝色蝴蝶结 / 蓝围裙鲸鱼 / 霜刃长剑**（背持于右手侧） | 冰蓝 × 月白 | 近战 / 位移 / 剑阵；浪客身法：闪避冷却 −0.10s |
+| **星炮枪手**（枪手） | **琥珀金蝴蝶结 / 琥珀围裙鲸鱼 / 黄铜护目镜 / 琥珀飘带围巾 / 双手星环双炮** | 炽金 × 暖橙 | 远程 / 穿透 / 弹幕；星炮校准：暴击率 +4% |
+| **熔岩拳手**（拳手） | **赤焰蝴蝶结 / 赤焰围裙鲸鱼 / 一对超大熔岩重拳套**，鲸尾保留 | 珊瑚橙 × 熔岩红 | 近身 / 控制 / 浮空；熔岩体魄：受伤 −6%，重击系削韧 +15% |
 
-- 全程序化 3D 大肥鱼：DeepSeek 蓝身体、奶白肚皮、大眼睛、鲸尾、背鳍、胸鳍、喷水孔与气泡；`FishRig` 负责待机呼吸/摇摆、移动弹跳、受击闪白、闪避拉伸、死亡翻肚，以及 9 种动作姿态（`swipe / spin / dash / uppercut / slam / shoot / cast / roar / ultimate`）的蓄力→出招→收招阶段。
-- 冲刺 / 闪避残影池已改为**大肥鱼剪影**（身体 + 头 + 鲸尾 + 侧鳍），不再出现旧火柴人。
-- 主菜单左侧 3D 预览会在三职业间切换同一只大肥鱼的穿搭；右侧「十二式 · 十二键」按 3×4 排列，标注初阶/进阶/高阶/禁式/终式。
+- **2.5D 相机朝向立绘 + 3D 场景**：`FishRig` 把立绘放在始终正对相机的 billboard 平面上（自行推导 1.7px 描边，无需额外贴图），并叠加受击闪白、无敌金色光泽、地面软阴影与金色符环。左右移动时自动镜像；**HUD 左上角的朝向罗盘**显示真实 8 向朝向，避免相机朝向立绘在上下方向产生歧义。
+- **动作与反馈**：待机呼吸/摇摆、移动小跳、受击震退/闪白、倒地、闪避前倾；9 类技能动作（`swipe / spin / dash / uppercut / slam / shoot / cast / roar / ultimate`）通过前倾、旋转、跃起、下砸、后坐与挤压拉伸完成；命中仍通过统一 HitEvent 闪白/火光/伤害数字/顿帧。
+- **残影池同步重做**：冲刺/闪避残影改为同一鲸鱼女仆剪影（大头 + 长发 + 女仆裙 + 双腿 + 鲸尾），不再出现旧火柴人或鱼形残影。
+- 主菜单左侧预览在三职业间切换同一只鲸鱼女仆的穿搭；右侧「十二式 · 十二键」按 3×4 排列，初阶→终式，H 起技能带金色「无敌」标注。
 
 ### 2.3 十二式技能阶梯（3 职业 × 12 = 36 个 SkillData）
 
@@ -96,6 +101,8 @@
 | 终式 | **Y** | 万剑归宗（全屏剑雨 + 鲸落星海） | 苍穹轰炸（全屏弹雨 + 核心轰炸） | 陨星天降（全屏陨星 + 熔岩炼狱） |
 
 - **递进设计**：初阶 3 式冷却短、起手快（0.55–1.6s CD）；进阶 3 式带位移/浮空/聚怪与 2 帧冲击帧；高阶 3 式（7–9 键）加入大范围、多段与专属新特效；禁式 `R / T` 有「禁式」横幅、镜头 FOV、径向模糊、大范围/多段攻击；终式 `Y` 是 **全屏**。
+- **大范围招式 · 施放期间无敌**：每职业的 **H / Q / W / E / R / T / Y（`skill_6`–`skill_12`）** 都带 `grants_invincibility`：从起手到收招**全程无敌**——敌人命中判定直接返回 false，不扣血、不进入硬直、不打断动作，并在 HitEvent 上标记 `evaded_skill_invincible`。`A–G`（含 F 单体重击、G 位移突进）没有无敌，仍需靠闪避/走位。设计意图：让前摇/收招较长的大范围招式不被杂兵打断，同时保留 `F/G` 的贴身风险。
+  - 反馈：H–Y 槽右上角常驻**金色盾徽**；施放时该槽变金并显示「**无敌**」、左上状态卡显示「**◆ 无敌施放中**」、角色脚下出现**金色符环 + 金色轮廓光泽**；首次挡下伤害时弹出「**大范围招式 · 无敌施放，伤害无效**」并触发金色光爆/音效。`tests/test_flow` 用真实流程验证：F 非无敌；H 施放中吃敌方 25 伤不扣血、不打断、`evaded_skill_invincible=true`；动作结束后同一攻击正常扣血。
 - **全屏终式**：`Y` 的命中窗口是 `range 30` 的全战场圆（不是面朝扇面）：无论敌人在哪个角落，甚至背对敌人，也会逐波受击并吃到 FINISHER 终结；释放伴随**全屏能量纹样 overlay**（三职业不同图案：剑客旋转剑纹、枪手星芒光栅、拳手熔岩震环）、全屏天降光柱/爆炸、多轮伤害与 **4 帧黑白冲击帧**。`Y` 需 **充能 100**（起始 35，命中 / 击杀 / 极限闪避充能）；HUD 的 Y 槽显示百分比与充能条，释放后清零，终式命中不回充。
 - 所有 12 个槽位都独立占用一个默认键，各自拥有冷却、图标（128px 单色线稿）、说明、命中窗口、SFX 与动作；没有自动普攻连段，没有鼠标左右键。
 - 华丽度：`skill_1..12` 的 `tier_name()` 依次为 初阶/进阶/高阶/禁式/终式；`skill_12.is_ultimate=true` 且冷却为 0（充能门控）。`SkillLibrary.get_all()` 共 36 条。
@@ -132,7 +139,7 @@
 
 - Boss 阶段一：暗影重斩（前方 100° 扇形）、深渊震地（自身圆形）、追踪暗球；阶段二加入狂暴冲撞（直线 + 冲刺）、地刺连击（4 次顺序圆形）、末日陨石（4 个错开落点）；阶段三缩短间隔、增加落点。
 - 预警与真实命中由同一份 shape 数据驱动：同一 `AttackResolver._shape_contains()` 同时服务玩家和敌人；几何中心在预警生成时固化，不会看到与打到不一致。
-- 敌人仍为深渊剪影体系（与蓝色大肥鱼形成色彩/造型对比）；玩家侧 X-Ray 轮廓已随 FishRig 保留并适配。
+- 敌人仍为深渊剪影体系（与蓝发鲸鱼女仆形成色彩/造型对比）；玩家侧为相机朝向的 2.5D 立绘（alpha 推导描边，可读性优先于「穿实体」）。
 
 ---
 
@@ -150,12 +157,13 @@ Player._on_cast_requested(skill)               ← 唯一执行入口
   ├─ 若方向键按住则先转向 → action_dir = 当前 facing
   ├─ 锚点 = 面前方向 × skill.aim_distance（不用鼠标）
   ├─ CombatStateMachine: IDLE/MOVE → ACTION
+  ├─ H–Y 大范围招式 → grants_invincibility：整段动作 is_invincible=true、金环/金盾/无敌标签
   └─ AttackResolver.begin_skill(...)            ← 只负责规则
        命中窗口 / 多段去重 / 冲刺逐帧扫掠 / 延迟区域 / 弹道 / 燃烧区 / 增益触发
        ↓ 命中成立
      HitEvent { attacker,target,damage,hit_position,hit_direction,hit_level,... }
        ↓ CombatFeedbackManager.dispatch(hit)（幂等）
-        ├─ VFXPoolManager：光暴 / 冲击环 / 巨石 / 鱼形残影 / 动态光源
+        ├─ VFXPoolManager：光暴 / 冲击环 / 巨石 / 鲸鱼女仆残影 / 动态光源
         ├─ AudioManager：分层命中音
         ├─ HitstopManager：分级合并停顿 + 极限闪避慢动作
         ├─ PostProcessDirector：冲击帧 / 色散 / 热浪 / 径向模糊 / **终式全屏 overlay**
@@ -179,20 +187,22 @@ Player._on_cast_requested(skill)               ← 唯一执行入口
 | `autoload/attack_resolver.gd` | 权威判定：技能/敌人攻击、Telegraph、延迟区、弹道、燃烧区、增益触发、`front`/`aim_offset` 锚点 |
 | `autoload/combat_feedback_manager.gd` | 唯一 HitEvent 分发、伤害数字池、贴花请求、镜头/停顿/后处理/音效请求 |
 | `autoload/post_process_director.gd` | 唯一全屏后处理（CanvasLayer 5，UI 之下）；新增终式 overlay：`request_ultimate_visual(style,color,duration)` |
-| `autoload/vfx_pool_manager.gd` | 光源 16 / 光暴 28 / 曳光 28 / 冲击环 22 / 丝带 28 / 石屑 56 / **大肥鱼残影 8** / 5 类 GPU 粒子池 |
+| `autoload/vfx_pool_manager.gd` | 光源 16 / 光暴 28 / 曳光 28 / 冲击环 22 / 丝带 28 / 石屑 56 / **鲸鱼女仆残影 8** / 5 类 GPU 粒子池 |
 | `autoload/decal_manager.gd` | 80 个 Decal 环形池（高 48 / 流畅 24），HDR 炽热 → 焦痕 → 淡出 |
 | `autoload/save_manager.gd` | 原子写盘；v1→v2→v3 迁移（v3 重置 12 技能键位）；旧游戏名存档目录迁移 |
 | `scripts/core/input_setup.gd` | 19 个动作、默认键位、手柄映射、键帽文本；方向键/空格/Enter 可读标签 |
-| `scripts/core/skill_data.gd` | SkillData：`tier_index()/tier_name()/slot_label()`，`aim_distance`，`is_ultimate` |
-| `scripts/player/player.gd` | 方向键移动/朝向、12 槽单入口、缓冲、闪避取消、受击；没有鼠标瞄准或连段记忆 |
-| `scripts/player/fish_rig.gd` | **DeepSeek 大肥鱼 3D 模型**：三套穿搭、9 类动作姿态、挤压拉伸、鲸尾/胸鳍/气泡、闪白与死亡 |
+| `scripts/core/skill_data.gd` | SkillData：`tier_index()/tier_name()/slot_label()`，`aim_distance`，`is_ultimate`，**`grants_invincibility`（H–Y）** |
+| `scripts/player/player.gd` | 方向键移动/朝向、12 槽单入口、缓冲、闪避取消、受击；**`is_invincible()` 覆盖闪避无敌帧 + H–Y 施放全程无敌**；没有鼠标瞄准或连段记忆 |
+| `scripts/player/fish_rig.gd` | **鲸鱼女仆 2.5D 相机朝向立绘**：三套穿搭 PNG、描边 shader、九类动作平面变换、金色无敌光环、地面软阴影、左右翻转 |
+| `art/player/chibi_{sword,gun,fist}.png` | 参考图抠像 + 三职业穿搭成品（600×690 RGBA）；`tools/generate_chibi_sprites.py` 可重建；`reference.webp` 为用户提供原图 |
 | `scripts/combat/skill_library.gd` | 36 条 SkillData 的数据源（12 槽 × 3 职业）；初阶→终式递进；4 个新技能（8–11）与新终式 |
 | `scripts/combat/skill_fx.gd` | 技能视觉事件：新增 `star_rift`、`sky_barrage`、`screen_ultimate` 及原剑雨/巨剑/陨石/爆炸/轨道等 |
 | `scripts/combat/buff_library.gd` | 13 个 BuffData，按标签描述触发条件 |
 | `scripts/enemies/*`、`scripts/rooms/*` | 敌人数据/造型/AI/受击/Boss 阶段；玄武岩场景与 CameraRig（无鼠标前瞻，改为朝向前瞻） |
-| `scripts/ui/*.gd` | 主菜单（12 技能 3×4 格）、HUD（12 槽 + 闪避 + tier 标头）、奖励、暂停、结算、设置、刻印 |
+| `scripts/ui/*.gd` | 主菜单（12 技能 3×4 格 + H 起「无敌」标）、HUD（12 槽 + 闪避 + tier 标头 + **金盾徽 / 无敌槽 / 朝向罗盘 / 无敌施放中**）、奖励、暂停、结算、设置、刻印 |
+| `shaders/chibi_sprite.gdshader` / `chibi_shadow.gdshader` | 立绘采样、alpha 推导描边、受击闪白、无敌金边/光泽；地面软阴影 |
 | `shaders/post_process.gdshader` | 热浪/色散/径向模糊/冲击帧/危险边缘 + **终式全屏纹样**（3 种风格） |
-| `tools/*.py` | PBR / VFX / 贴花 / 旧 31 图标 / **新 12 个高阶技能图标** / 64 SFX + 3 BGM + 环境音 |
+| `tools/*.py` | PBR / VFX / 贴花 / 旧 31 图标 / **新 12 个高阶技能图标** / **chibi 立绘与金环** / 64 SFX + 3 BGM + 环境音 |
 
 ---
 
@@ -200,10 +210,11 @@ Player._on_cast_requested(skill)               ← 唯一执行入口
 
 ### 4.1 画面与职业识别
 - **Forward+**：ACES Filmic 曝光 0.98、选择性 HDR Glow、体积雾、SSAO、极致档 SSIL、软阴影；玄武岩与石墙 PBR；暖/冷双向补光。
-- **角色**：蓝色大肥鱼由多层 3D 网格组成（身体、肚皮、眼睛、尾巴、鳍、喷水、穿搭件）；使用深海蓝主体 + 职业色边缘光；**职业穿搭分别提供船长帽/披风/剑、飞行帽/护目镜/双炮、头带/拳套/腰带**。
+- **角色**：按用户参考图制作的蓝发鲸鱼女仆（2.5D 相机朝向立绘，由 3D 场景、描边、闪白、阴影、金环和全屏后处理共同包裹）；**职业穿搭分别提供霜刃长剑、黄铜护目镜 + 星环双炮、熔岩重拳套**，并分别把蝴蝶结与围裙鲸鱼换成冰蓝 / 琥珀 / 赤焰。
 - **HDR 明度阶梯**：A/S/D 初阶 → F/G/H 进阶 → Q/W/E 高阶 → R/T 禁式 → Y 终式；终式有独立全场 overlay 与 4 帧冲击帧。
 - **终式全屏 overlay**：`PostProcessDirector` 在现有后处理 pass 内增加 `ult_strength / ult_time / ult_style / ult_color`：剑客旋转剑纹、枪手星芒光栅、拳手熔岩震环；只作用于 3D 画面，**HUD 位于 CanvasLayer 20，保持清晰不被染色**。它由所有玩家伤害的真实事件驱动，不参与任何伤害判定。
 - **预警可读性**：危险区用 shape + 扫线 + 边框，不只靠红色；玩家高光与敌人紫/橙/红/紫红剪影形成对比；HUD 在 16:9 安全区内。
+- **无敌可读性**：H–Y 槽右上角金盾徽常驻；施放瞬间金环符阵 + 角色金边 + 槽位「无敌」+ 左上「◆ 无敌施放中」+ 首次挡伤浮字，确保「为什么没掉血」一眼可见。HUD 左上还新增圆形**朝向罗盘**（指针 = 当前 facing），配合左右镜像的立绘，8 向转向都清楚。
 
 ### 4.2 新技能特效补充
 - `star_rift`：三道/多道带角度的星潮裂隙，各含双层曳光 + 大型丝带弧 + 地裂贴花 + 点光 + 火花。
@@ -218,7 +229,7 @@ Player._on_cast_requested(skill)               ← 唯一执行入口
 - 低血量：`PostProcessDirector` 危险边缘脉冲 + HUD 文字；不使用整屏红。
 
 ### 4.4 对象池与预热
-- 光源、光暴、曳光、冲击环、丝带、**大肥鱼残影**、石屑、GPUParticles、伤害数字、Telegraph、调试形状全部池化；池满按优先级/最旧替换。
+- 光源、光暴、曳光、冲击环、丝带、**鲸鱼女仆残影**、石屑、GPUParticles、伤害数字、Telegraph、调试形状全部池化；池满按优先级/最旧替换。
 - 启动黑幕期间 `VFXPoolManager.warm_up_shaders()` 触发同一批节点/材质；并预热后处理（含 `request_ultimate_visual` 三种风格）与 6 类贴花；随后清空。
 - 本机（Apple M4，1600×900，高画质）窗口巡游未见崩溃或 SCRIPT ERROR；**尚未做跨硬件/长时间压测/PSO 计时**，见 §7。
 
@@ -228,9 +239,11 @@ PY=/Users/lu/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/pytho
 $PY tools/generate_textures.py       # 玄武岩/石墙 PBR
 $PY tools/generate_vfx_textures.py   # 13 VFX + 6 Decal + 31 个旧图标
 $PY tools/generate_skill_icons_v2.py # 新增 12 个高阶技能图标（skill_{sword,gun,fist}_{7..10}.png）
+$PY tools/generate_chibi_sprites.py  # 参考图抠像 + 三职业鲸鱼女仆立绘 + 无敌金环
 $PY tools/generate_audio.py         # 64 SFX + 3 循环 BGM + 1 环境音
 ```
 - 新图标：128×128 透明底白色单色 glyph，4× 超采样、Pillow 生成、可重复运行；HUD/菜单按职业 accent 着色。旧 1–6 号图标继续用于初阶→禁式旧技能（映射 1→1, 4→2, 5→3, 6→4, 7→5, 12→6）。
+- 鲸鱼女仆立绘：`generate_chibi_sprites.py` 读取用户提供的 `art/player/reference.webp`，颜色键去除纯色背景并挖掉右上角播放按钮，居中到 600×690 透明画布；随后以 3× 超采样手绘三职业穿搭（剑客霜刃、枪手护目镜/围巾/双炮、拳手熔岩重拳套）与 `aura_ring.png`。生成结果完全确定、可重复运行。
 - 其余美术/音频全部程序化；没有外部下载素材。
 
 ---
@@ -247,28 +260,29 @@ HOME="$PWD/.runtime_home_flow" /Applications/Godot.app/Contents/MacOS/Godot --he
 
 | 套件 | 覆盖点 | 当前结果 |
 |---|---|---|
-| `tests/test_core.tscn` | 36 SkillData（每职业 12 槽、tier 名称、唯一 id、全屏终式 range 30、图标/描述/冷却/命中窗/音效存在）；13 Buff、4 房间、三档画质；HitStop；PostProcess（含终式 overlay）；Decal/光池；CameraRig；SkillManager 单入口/12 槽/充能/冻结；**19 动作默认键位（方向键/ASDFGHQWERTY/空格/Enter）、无鼠标默认绑定、冲突交换、v1/v2 存档迁移**；写盘/Meta | **1339 通过 / 0 失败** |
-| `tests/test_flow.tscn` | 真实主场景：三职业预览、设置/刻印浮层；**方向键转向 + 无鼠标施法方向**；A/S/D 三段独立初阶技能真实命中/伤害/冷却/HitStop；F 重击 + 缓冲接 G 突进；空格闪避取消；极限闪避；清房/三选一/传送门/跨房冷却；Boss 三阶段、6 类攻击、无敌期拒伤；Boss 死亡→结算→存档；回菜单清理；暂停/设置/重开/放弃 | **174 通过 / 0 失败** |
+| `tests/test_core.tscn` | 36 SkillData（每职业 12 槽、tier 名称、唯一 id、**H–Y `grants_invincibility`/`invincible` 标签/【无敌】文案、A–G 不受保护**、全屏终式 range 30、图标/描述/冷却/命中窗/音效存在）；13 Buff、4 房间、三档画质；HitStop；PostProcess（含终式 overlay）；Decal/光池；CameraRig；SkillManager 单入口/12 槽/充能/冻结；**19 动作默认键位（方向键/ASDFGHQWERTY/空格/Enter）、无鼠标默认绑定、冲突交换、v1/v2 存档迁移**；写盘/Meta | **1447 通过 / 0 失败** |
+| `tests/test_flow.tscn` | 真实主场景：三职业预览、设置/刻印浮层；**方向键转向 + 无鼠标施法方向**；A/S/D 三段独立初阶技能真实命中/伤害/冷却/HitStop；F 重击 + 缓冲接 G 突进；空格闪避取消；极限闪避；**大范围无敌：F 非无敌、H 施放中挡下 25 伤（不扣血/不打断/`evaded_skill_invincible`）、动作结束后同一攻击正常扣血**；清房/三选一/传送门/跨房冷却；Boss 三阶段、6 类攻击、无敌期拒伤；Boss 死亡→结算→存档；回菜单清理；暂停/设置/重开/放弃 | **182 通过 / 0 失败** |
 | `tests/test_content.tscn` | 三职业 × 12 槽全部经 `debug_force_action → try_cast → cast_requested` 单入口启动、正确技能、扣冷却/耗充能、回中立、真实伤害（动态等待延迟部分）；**全屏终式同时命中两个对角远点**；8 个行为刻印与枪手燃烧区/弹射 | **238 通过 / 0 失败** |
 
-**最终全量结果：`SUITE_OK`，1339 + 174 + 238 = 1751 通过 / 0 失败**；三个日志 `SCRIPT ERROR` / `Parse Error` 均为 0，原始日志见 `tests/artifacts/`。
+**最终全量结果：`SUITE_OK`，1447 + 182 + 238 = 1867 通过 / 0 失败**；三个日志 `SCRIPT ERROR` / `Parse Error` 均为 0，原始日志见 `tests/artifacts/`。
 
-最终结果将写入 `tests/artifacts/` 与 [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)。测试使用隔离 `HOME` 避免污染真实存档；`Main` 的所有交互都能走真实按键路径，测试只额外使用 `debug_force_action` / `debug_set_aim` 直接进入同一施法/转向入口。
+原始结果已写入 `tests/artifacts/` 与 [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)。测试使用隔离 `HOME` 避免真实存档；`Main` 的所有交互都能走真实按键路径，测试只额外使用 `debug_force_action` / `debug_set_aim` 直接进入同一施法/转向入口。
 
 ### 5.2 窗口巡游与截图（非 headless，Forward+，1600×900）
 
-- `tests/final_capture.tscn`：按完整流程拍 **新版菜单三职业 → 刻印/设置 → 战斗待机 → 潮刃命中 → 裂空上挑 → 旋风剑舞 → 霜轮乱舞 → 千刃潮生 → 全屏终式（overlay + 真实冲击帧）→ 暂停 → 奖励 → 传送门 → Boss → 结算**；脚本等待启动黑幕完全揭开后再拍菜单，逐帧轮询后处理 `impact` uniform 捕捉真实 4 帧黑白冲击。
+- `tests/final_capture.tscn`：按完整流程拍 **新版菜单三职业 → 刻印/设置 → 战斗待机（含朝向罗盘/金盾徽）→ 潮刃命中 → 裂空上挑 → 旋风剑舞 → 霜轮乱舞 → 千刃潮生 + 无敌挡伤（金环/「无敌」槽/浮字，HP 120→120）→ 全屏终式（overlay + 真实冲击帧）→ 暂停 → 奖励 → 传送门 → Boss → 结算**，共 19 张 `new_*.png`；脚本等待启动黑幕 alpha<0.02 后再拍菜单，逐帧轮询后处理 `impact` uniform 捕捉真实 4 帧黑白冲击。
 - 旧 `tests/visual_capture.tscn`、`tests/impact_probe.tscn` 也已更新到 12 槽（skill_1/4/5/6/12），用于回归。
 - 本机输出在 `tests/screens/new_*.png`，精选图复制到 [`docs/screenshots`](docs/screenshots)。截图仅能证明该机/该分辨率下的画面结果，不代表所有 GPU。
 - **尚缺真人试玩**：请用 [`docs/PLAYTEST_CHECKLIST.md`](docs/PLAYTEST_CHECKLIST.md) 作为下一步验收；自动测试不能替代「好不好玩 / 顺不顺手」的主观判断。
 
 ### 5.3 手动重点复核
-1. 主菜单三职业：大肥鱼穿搭切换；12 格技能名称/图标/键位；设置 19 键位可改；选一个技能键改绑后 HUD 键帽立即更新。
-2. 开局：方向键转身；面向左按 A 向左斩；按住 ← + A 先转后斩；全程不摸鼠标。
+1. 主菜单三职业：蓝发鲸鱼女仆造型切换（蓝蝴蝶结+霜刃剑 / 琥珀蝴蝶结+护目镜+双炮 / 赤焰蝴蝶结+重拳套）；12 格技能名称/图标/键位及 H 起「无敌」标；设置 19 键位可改；改绑后 HUD 键帽立即更新。
+2. 开局：方向键转身（HUD 左上罗盘指针跟随；左右立绘镜像）；面向左按 A 向左斩；按住 ← + A 先转后斩；全程不摸鼠标。
 3. 依次按 A/S/D/F/G/H/Q/W/E/R/T/Y：确认每键放对应技能、冷却遮罩、各阶横幅与华丽度提升；Y 满 100 时亮起、全屏命中、释放后清零。
-4. 按空格在动作收招内取消后摇/缓冲；极限闪避慢动作与充能；清房三选一；Enter 进传送门。
-5. Boss 三阶段与 6 类预警；暂停/设置/继续/重开；结算与重进存档。
-6. 旧存档：从旧目录自动搬迁后进度还在、键位是新 12 技能方案（可在设置恢复默认）。
+4. **大范围无敌**：F 施放中不应无敌；H–Y 任一技能施放期间，让敌人打中自己，应看到金环/金色「无敌」槽/「无敌施放中」/伤害无效浮字且 HP 不变、动作不断；收招结束再吃同一招应正常扣血。闪避与极限闪避仍按原规则。
+5. 按空格在动作收招内取消后摇/缓冲；极限闪避慢动作与充能；清房三选一；Enter 进传送门。
+6. Boss 三阶段与 6 类预警；暂停/设置/继续/重开；结算与重进存档。
+7. 旧存档：从旧目录自动搬迁后进度还在、键位是新 12 技能方案（可在设置恢复默认）。
 
 ---
 
@@ -276,16 +290,17 @@ HOME="$PWD/.runtime_home_flow" /Applications/Godot.app/Contents/MacOS/Godot --he
 
 | 规范 / 本轮要求 | 落地状态 | 证据 / 位置 |
 |---|---|---|
-| 文档 v2.1：极简剪影战斗语言、ACES/选择性 Bloom/体积雾/SSAO/SSIL、玄武岩 PBR | ✅ 保留；主角换成大肥鱼 | `fish_rig.gd`、`enemy_rig.gd`、`room.gd`、`generate_textures.py` |
+| 文档 v2.1：极简剪影战斗语言、ACES/选择性 Bloom/体积雾/SSAO/SSIL、玄武岩 PBR | ✅ 保留；主角换成参考图鲸鱼女仆 | `fish_rig.gd`、`enemy_rig.gd`、`room.gd`、`generate_textures.py` |
 | 命中五件套、五级反馈、HitStop 合并、镜头冲击、冲击帧/色散/热浪/径向模糊 | ✅ 自动+截图 | `HitEvent`、`combat_feedback_manager.gd`、`hitstop_manager.gd`、`post_process_director.gd`、`camera_rig.gd` |
 | 多层音效、BGM/SFX/UI/Ambience 总线 | ✅ 合成资产 + 全接线 | `audio_manager.gd`、`generate_audio.py` |
-| 五层编排、丝带、残影、GPU 粒子、CPU 弹地石屑、动态光池、贴花冷却池 | ✅ 核心 + 鱼形残影；GPU 碰撞为 CPU 物理池取舍 | `vfx_pool_manager.gd`、`decal_manager.gd`、`skill_fx.gd` |
+| 五层编排、丝带、残影、GPU 粒子、CPU 弹地石屑、动态光池、贴花冷却池 | ✅ 核心 + 鲸鱼女仆残影；GPU 碰撞为 CPU 物理池取舍 | `vfx_pool_manager.gd`、`decal_manager.gd`、`skill_fx.gd` |
 | 固定斜俯视、朝向前瞻、边界、FOV 脉动 | ✅（不再读取鼠标） | `camera_rig.gd`、`room.gd` |
 | **方向键移动并决定朝向、无鼠标操作** | ✅ 自动 flow 断言 + 实机 | `input_setup.gd`、`player.gd`、`test_flow.gd` |
 | **12 技能键 A S D F G H Q W E R T Y；空格闪避；键位重映射** | ✅ | `input_setup.gd`、`hud.gd`、`settings_panel.gd`、`test_core.gd` |
-| **DeepSeek 大肥鱼主角 + 三职业穿搭** | ✅ 程序化 3D + 截图 | `fish_rig.gd`、`main_menu.gd`、`docs/screenshots` |
+| **主角按用户参考图重做（蓝发鲸鱼女仆）+ 三职业穿搭** | ✅ 参考图抠像 + 3× 超采样手绘穿搭 + 截图 | `art/player/*`、`tools/generate_chibi_sprites.py`、`fish_rig.gd`、`main_menu.gd` |
+| **大范围招式施放期间无敌** | ✅ H–Y 全程无敌；F/G 非无敌；金环/金盾/「无敌」槽/无效浮字；单测+流程测+实机截图 | `skill_data.gd`、`skill_library.gd`、`player.gd`、`hud.gd`、`fish_rig.gd`、`test_core/flow`、`invincible_block.png` |
 | **12 技能/职业，越后越华丽；终式全屏** | ✅ 36 SkillData + 新 12 图标 + 新特效 + 全屏 overlay | `skill_library.gd`、`skill_fx.gd`、`post_process.gdshader`、`test_core/content` |
-| 玩家状态机、加速/减速、闪避参数、无敌可视化 | ✅ | `combat_state_machine.gd`、`player.gd`、`FishRig` |
+| 玩家状态机、加速/减速、闪避参数、无敌可视化 | ✅（闪避无敌帧 + 大范围施放无敌 + 金环/金盾/标签） | `combat_state_machine.gd`、`player.gd`、`FishRig`、`hud.gd` |
 | 数据驱动技能、单一 `try_cast`、冷却 UI、充能 | ✅ 12 槽 | `skill_data.gd`、`skill_library.gd`、`skill_manager.gd`、`hud.gd` |
 | 敌人受击、轻重破防、霸体、闪白、死亡事件、数字合并 | ✅ | `enemy.gd`、`enemy_rig.gd` |
 | Boss 三阶段、六类预警、血条、破防 | ✅ | `boss.gd`、`hud.gd` |
@@ -300,12 +315,12 @@ HOME="$PWD/.runtime_home_flow" /Applications/Godot.app/Contents/MacOS/Godot --he
 
 1. **没有原生安装包**：本机 Godot 4.8 的 `export_templates` 为空，未生成已签名 macOS/Windows/Linux 构建。装好 Godot 4.8 导出模板后可按 Forward+ 导出。系统 CJK 字体是运行时回退；正式发行前建议内置 OFL 中文字体。
 2. **没有真人试玩与长期性能认证**：自动化证明规则与流程正确，但「好不好玩、是否顺手、不同硬件上是否 60–144fps」没有认证。`docs/PLAYTEST_CHECKLIST.md` 是下一步工具；本轮未做跨硬件/4K/21:9/Medium/Ultra 的全量截图回归。
-3. **X-Ray 与前作边界**：当前大肥鱼的轮廓仍是深度感知的描边/边缘光体系；能透过粒子、光束、贴花保持轮廓，但不穿完全不透明几何/墙。战斗场内无大块实体遮挡。
+3. **主角是相机朝向的 2.5D 立绘，不是可 360° 旋转的 3D 模型**：按用户要求优先还原参考图外观，左右移动会镜像立绘，上下方向由动作/VFX 与 HUD 朝向罗盘表达；没有单独的背面/侧面立绘。原图为 552×716 的 webp，抠像后生成 600×690 三套 PNG；在 4K 大屏上可能看到位图边缘，描边由 alpha 采样生成而非 X-Ray 穿墙。若后续需要完整 3D 角色，可保留 `FishRig` 接口，替换为真实骨骼模型。
 4. **GPU 粒子碰撞取舍**：弹壳/碎石用确定性 CPU 物理池（56 个实例：重力/弹力/阻尼/碰撞/次级火花）+ GPUParticles 视觉层；没有字面意义的 `GPUParticlesCollisionSDF` 地面碰撞。
 5. **手柄**：默认映射已扩展到 12 技能（见 §1.1），但改键 UI 只覆盖键盘/可选鼠标；没有手柄专用改键界面或死区设置。
 6. **技能平衡**：12 技能/职业、冷却与伤害按现有敌人血量做过一轮静态调整（content 三职业全技能实测可命中），但未做多轮真人难度曲线调参；R/T/Y 在高密度怪物房可能较强。
 7. **旧版内容命名**：`SkillData.id` 保留 `sword_basic_1` / `sword_skill_1` 等稳定 id（测试与存档标识），槽位已重排为 `skill_1..skill_12`；UI 一律显示新名与新键。旧存档迁移会重置键位（v2→v3）。
-8. **后续扩展**：增加技能/职业/敌人只需扩展 `SkillLibrary` 数据、`FishRig` 穿搭与少量 `SkillFX` 事件；角色残影池与终式 overlay 已是独立扩展点。
+8. **后续扩展**：增加技能/职业/敌人只需扩展 `SkillLibrary` 数据、`FishRig` 穿搭图与少量 `SkillFX` 事件；角色残影池、无敌金环与终式 overlay 已是独立扩展点。若换 3D 模型，保留 `_class_id / setup / begin_action / set_mode / set_locomotion / flash_hit` 接口即可。
 
 ---
 

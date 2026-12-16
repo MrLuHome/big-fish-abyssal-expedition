@@ -108,7 +108,7 @@ func _build_left() -> void:
 	title_box.add_child(UIKit.spacer(0, 16))
 	title_box.add_child(UIKit.label("圆滚滚的身躯   ×   装得下整片星海", 23, Color(0.82, 0.9, 0.98), 500))
 	title_box.add_child(UIKit.spacer(0, 6))
-	title_box.add_child(UIKit.label("十二式键盘动作 · 越到后面越华丽 · 无需鼠标", 18, Color(0.58, 0.67, 0.78, 0.95), 400))
+	title_box.add_child(UIKit.label("十二式键盘动作 · 越后越华丽 · 无需鼠标", 18, Color(0.58, 0.67, 0.78, 0.95), 400))
 
 	# Menu actions
 	var actions := UIKit.vbox(10)
@@ -208,7 +208,7 @@ func _build_class_panel() -> void:
 	var kit_header := UIKit.hbox(10)
 	kit_header.add_child(UIKit.label("十二式 · 十二键", 20, UIKit.TEXT, 700))
 	kit_header.add_child(UIKit.spacer(0, 0, true))
-	var kit_hint := UIKit.label("初阶 → 进阶 → 高阶 → 禁式 → 终式", 14, Color(0.5, 0.62, 0.74), 400)
+	var kit_hint := UIKit.label("H 起无敌 · 初阶 → 终式", 14, Color(0.72, 0.63, 0.4), 500)
 	kit_header.add_child(kit_hint)
 	col.add_child(kit_header)
 	var grid := GridContainer.new()
@@ -301,7 +301,13 @@ func _refresh_class_panel() -> void:
 		cell["key"].text = _skill_key_caption(i)
 		cell["key"].add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.35))
 		cell["name"].text = info["moves"][i]
-		cell["hint"].text = hints[i]
+		var hint_text: String = hints[i]
+		if skill != null and skill.grants_invincibility:
+			hint_text += " · 无敌"
+			cell["hint"].add_theme_color_override("font_color", Color(1.0, 0.83, 0.48))
+		else:
+			cell["hint"].add_theme_color_override("font_color", Color(0.52, 0.64, 0.76))
+		cell["hint"].text = hint_text
 
 
 func refresh_meta() -> void:

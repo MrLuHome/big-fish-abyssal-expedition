@@ -148,6 +148,7 @@ func _refresh_stats() -> void:
 	tips.add_child(UIKit.label(line, 14, Color(0.55, 0.67, 0.8), 400, true))
 	tips.add_child(UIKit.label("十二技能  " + " ".join(skill_keys), 14, Color(0.55, 0.67, 0.8), 400, true))
 	tips.add_child(UIKit.label("初阶 → 进阶 → 高阶 → 禁式 → 终式（Y 为充能 100 的全屏大招）", 13, Color(0.48, 0.6, 0.73), 400, true))
+	tips.add_child(UIKit.label("H 起大范围招式施放期间无敌（HUD 金盾标识；金色「无敌」亮起时伤害无效）", 13, Color(0.86, 0.74, 0.44), 500, true))
 	_stats_box.add_child(tips)
 
 

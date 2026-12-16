@@ -74,6 +74,14 @@ static func _build() -> void:
 		if not _by_slot.has(s.class_id):
 			_by_slot[s.class_id] = {}
 		_by_slot[s.class_id][s.slot] = s
+		# H..Y are the large-area / high-tier skills. Casting any of them makes
+		# the fish fully invulnerable for the entire action (see Player.is_invincible).
+		if s.skill_number() >= 6:
+			s.grants_invincibility = true
+			if not s.tags.has(&"invincible"):
+				s.tags.append(&"invincible")
+			if not s.description.begins_with("【无敌】"):
+				s.description = "【无敌】" + s.description
 
 
 # ─── 霜鳍剑客 · sword ─────────────────────────────────────────────────────────

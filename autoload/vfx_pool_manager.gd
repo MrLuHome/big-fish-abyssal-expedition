@@ -215,26 +215,49 @@ func _build_debris() -> void:
 
 
 func _build_ghosts() -> void:
-	## Lightweight fat-fish snapshots (body, head, whale fluke, pectoral fins).
-	## Geometry is shared across the pool; each ghost owns one fresnel/dissolve
-	## material. No stick-figure residue: dashes and dodges show the fish silhouette.
-	var body := SphereMesh.new()
-	body.radius = 0.58
-	body.height = 1.16
-	body.radial_segments = 20
-	body.rings = 10
+	## Lightweight whale-maid snapshots: big head + hair, bell maid dress,
+	## legs, arms and whale tail. Shared geometry, fresnel/dissolve material.
+	## No stick-figure or fish-blob residue in dash/dodge trails.
 	var head := SphereMesh.new()
-	head.radius = 0.40
-	head.height = 0.80
+	head.radius = 0.36
+	head.height = 0.72
 	head.radial_segments = 18
-	head.rings = 8
-	var fluke := PrismMesh.new()
-	fluke.size = Vector3(0.86, 0.50, 0.14)
-	var fin := SphereMesh.new()
-	fin.radius = 0.19
-	fin.height = 0.38
-	fin.radial_segments = 14
-	fin.rings = 6
+	head.rings = 9
+	var hair := SphereMesh.new()
+	hair.radius = 0.45
+	hair.height = 0.90
+	hair.radial_segments = 18
+	hair.rings = 9
+	var hair_lock := CapsuleMesh.new()
+	hair_lock.radius = 0.15
+	hair_lock.height = 0.95
+	hair_lock.radial_segments = 10
+	hair_lock.rings = 4
+	var dress := CylinderMesh.new()
+	dress.top_radius = 0.27
+	dress.bottom_radius = 0.56
+	dress.height = 0.82
+	dress.radial_segments = 20
+	var torso := SphereMesh.new()
+	torso.radius = 0.26
+	torso.height = 0.52
+	torso.radial_segments = 16
+	torso.rings = 8
+	var limb := CapsuleMesh.new()
+	limb.radius = 0.075
+	limb.height = 0.44
+	limb.radial_segments = 8
+	limb.rings = 4
+	var leg := CapsuleMesh.new()
+	leg.radius = 0.09
+	leg.height = 0.52
+	leg.radial_segments = 8
+	leg.rings = 4
+	var tail := SphereMesh.new()
+	tail.radius = 0.22
+	tail.height = 0.44
+	tail.radial_segments = 14
+	tail.rings = 7
 	var ghost_shader: Shader = load("res://shaders/ghost.gdshader")
 	for i in 8:
 		var root := Node3D.new()
@@ -243,13 +266,22 @@ func _build_ghosts() -> void:
 		mat.shader = ghost_shader
 		mat.set_shader_parameter("tint", Color(0.55, 0.85, 1.0))
 		mat.set_shader_parameter("progress", 0.0)
-		# chubby oval body, big head, up-swept whale fluke and two side fins
-		_add_ghost_part(root, body, Vector3(0, 1.0, 0.04), Vector3.ZERO, mat, Vector3(0.86, 0.76, 1.24))
-		_add_ghost_part(root, head, Vector3(0, 1.02, -0.57), Vector3.ZERO, mat, Vector3(1.0, 0.94, 0.95))
-		_add_ghost_part(root, fluke, Vector3(0, 1.16, 0.98), Vector3(0.30, 0, 0), mat, Vector3(1.0, 1.0, 1.0))
-		_add_ghost_part(root, fin, Vector3(-0.55, 0.92, -0.1), Vector3(0.0, 0.0, -0.58), mat, Vector3(0.52, 1.0, 0.95))
-		_add_ghost_part(root, fin, Vector3(0.55, 0.92, -0.1), Vector3(0.0, 0.0, 0.58), mat, Vector3(0.52, 1.0, 0.95))
-		_add_ghost_part(root, fin, Vector3(0, 1.55, 0.32), Vector3(0.36, 0, 0), mat, Vector3(0.5, 0.85, 1.0))
+		# Head + big hair mass + two long side locks.
+		_add_ghost_part(root, head, Vector3(0, 1.86, -0.12), Vector3.ZERO, mat, Vector3(0.96, 1.0, 0.94))
+		_add_ghost_part(root, hair, Vector3(0, 1.95, 0.06), Vector3.ZERO, mat, Vector3(1.06, 1.0, 0.98))
+		_add_ghost_part(root, hair_lock, Vector3(-0.39, 1.40, 0.06), Vector3(0.10, 0.0, 0.20), mat, Vector3(1.0, 1.16, 0.78))
+		_add_ghost_part(root, hair_lock, Vector3(0.39, 1.40, 0.06), Vector3(0.10, 0.0, -0.20), mat, Vector3(1.0, 1.16, 0.78))
+		# Maid dress silhouette + torso + arms + legs.
+		_add_ghost_part(root, dress, Vector3(0, 0.96, 0), Vector3.ZERO, mat, Vector3(1.0, 1.0, 0.90))
+		_add_ghost_part(root, torso, Vector3(0, 1.35, 0), Vector3.ZERO, mat, Vector3(0.93, 0.92, 0.78))
+		_add_ghost_part(root, limb, Vector3(-0.37, 1.18, 0), Vector3(0.0, 0.0, 0.40), mat, Vector3(1.0, 1.0, 1.0))
+		_add_ghost_part(root, limb, Vector3(0.37, 1.18, 0), Vector3(0.0, 0.0, -0.40), mat, Vector3(1.0, 1.0, 1.0))
+		_add_ghost_part(root, leg, Vector3(-0.17, 0.38, 0), Vector3.ZERO, mat, Vector3(1.0, 1.0, 1.0))
+		_add_ghost_part(root, leg, Vector3(0.17, 0.38, 0), Vector3.ZERO, mat, Vector3(1.0, 1.0, 1.0))
+		# Whale tail curling behind the dress.
+		_add_ghost_part(root, tail, Vector3(0.0, 1.02, 0.55), Vector3(0.32, 0.0, 0.0), mat, Vector3(0.78, 0.78, 1.25))
+		_add_ghost_part(root, tail, Vector3(-0.20, 1.26, 0.86), Vector3(0.0, 0.0, -0.52), mat, Vector3(0.52, 0.50, 0.95))
+		_add_ghost_part(root, tail, Vector3(0.20, 1.26, 0.86), Vector3(0.0, 0.0, 0.52), mat, Vector3(0.52, 0.50, 0.95))
 		root.visible = false
 		_root.add_child(root)
 		_ghosts.append(root)

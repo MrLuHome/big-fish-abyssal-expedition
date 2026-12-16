@@ -26,6 +26,9 @@ extends Resource
 @export var dodge_cancel_from: float = -1.0
 @export var can_be_interrupted: bool = true
 @export var super_armor: bool = false
+## Large-area / high-tier skills are fully invulnerable for the whole action.
+## Assigned in SkillLibrary (_build) to skill_6..skill_12 of every class.
+@export var grants_invincibility: bool = false
 @export var tags: Array[StringName] = []
 
 @export var animation: StringName = &"swipe"

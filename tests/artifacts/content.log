@@ -6,7 +6,7 @@ CONTENT class fist
 CONTENT buff behaviours
 CONTENT gun buff behaviours
 CONTENT_RESULT passed=238 failed=0
-WARNING: 13 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+WARNING: 15 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2609)
 ERROR: 2 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)

@@ -182,10 +182,10 @@ func _spawn_menu_rig(class_id: String) -> void:
 	menu_rig = FishRig.new()
 	menu_rig.name = "PreviewRig"
 	menu_hero_holder.add_child(menu_rig)
-	# Fish is ~2m long; slightly reduce the menu preview so the outfit reads
-	# without covering the title or the class panel.
-	menu_rig.scale = Vector3(0.80, 0.80, 0.80)
 	menu_rig.setup(class_id)
+	# Camera-facing chibi sprite: slightly reduce the preview so the outfit
+	# reads clearly without covering the title or the class panel.
+	menu_rig.set_display_scale(0.86)
 	menu_rig.set_locomotion(0.0, 0.0)
 
 

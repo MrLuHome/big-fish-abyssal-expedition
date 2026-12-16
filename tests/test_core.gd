@@ -50,6 +50,10 @@ func t_data() -> void:
 				continue
 			eq(s.skill_number(), SkillManager.SKILL_SLOTS.find(slot) + 1, "%s %s slot index" % [cid, slot])
 			eq(s.tier_name(), expected_tiers[SkillManager.SKILL_SLOTS.find(slot)], "%s %s tier name" % [cid, slot])
+			var slot_no := int(str(slot).trim_prefix("skill_"))
+			eq(s.grants_invincibility, slot_no >= 6, "%s %s invincibility flag follows H-or-later rule" % [cid, slot])
+			eq(s.tags.has(&"invincible"), slot_no >= 6, "%s %s invincible tag follows H-or-later rule" % [cid, slot])
+			eq(s.description.begins_with("【无敌】"), slot_no >= 6, "%s %s invincibility is announced in text" % [cid, slot])
 			check(not seen_ids.has(s.id), "%s %s unique id" % [cid, s.id])
 			seen_ids[s.id] = true
 			check(s.total_time() > 0.05, "%s %s has positive duration" % [cid, slot])

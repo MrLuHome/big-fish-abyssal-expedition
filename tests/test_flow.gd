@@ -159,6 +159,11 @@ func run_all() -> void:
 	eq(room.get_enemies_snapshot().size(), 6, "room 0 spawns six enemies")
 	eq(room.total_spawned(), 6, "room counts six spawns")
 	freeze_enemies(room)
+	# Durable targets: facing/invincibility probes and the first-tier casts may
+	# clip bystanders; keep the room alive until the dedicated clear step.
+	for e in room.get_enemies_snapshot():
+		e.max_hp = 3000.0
+		e.hp = 3000.0
 	await game_wait(0.3)
 
 	print("FLOW keyboard direction = facing")
@@ -187,6 +192,47 @@ func run_all() -> void:
 	SkillManager.debug_reset_cooldowns()
 	HitstopManager.clear()
 	await frames(2)
+
+	print("FLOW large-area invincibility (H..Y)")
+	GameManager.shield = 0
+	GameManager.hp = GameManager.max_hp
+	SkillManager.debug_reset_cooldowns()
+	p.debug_force_action("skill_4")
+	await frames(3)
+	check(not p.is_invincible(), "F heavy is not invincible (not a large-area skill)")
+	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.5)
+	HitstopManager.clear()
+	SkillManager.debug_reset_cooldowns()
+	p.global_position = Vector3.ZERO
+	p.velocity = Vector3.ZERO
+	p.debug_set_aim(Vector3(0.0, 0.0, -4.0))
+	await frames(3)
+	p.debug_force_action("skill_6")
+	await frames(3)
+	check(p.is_invincible(), "H 旋风剑舞 (large-area) is invincible while casting")
+	var hp_guard: int = GameManager.hp
+	var blocked := synthetic_hit(p, 25.0, GameConstants.HitLevel.HEAVY)
+	blocked.metadata["source_name"] = "invincibility_test"
+	var blocked_applied: bool = p.receive_enemy_hit(blocked)
+	check(not blocked_applied, "enemy hit is rejected during large-area cast")
+	eq(GameManager.hp, hp_guard, "invincible large-area cast takes no damage")
+	check(bool(blocked.metadata.get("evaded_skill_invincible", false)), "blocked hit is tagged as skill invincibility")
+	check(p.fsm.state == GameConstants.PlayerState.ACTION, "large-area cast is not interrupted by enemy hit")
+	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 3.0)
+	HitstopManager.clear()
+	check(not p.is_invincible(), "invincibility ends with the large-area action")
+	var hp_before_after: int = GameManager.hp
+	var after_hit := synthetic_hit(p, 8.0, GameConstants.HitLevel.LIGHT)
+	after_hit.metadata["source_name"] = "post_invincibility_test"
+	var after_applied: bool = p.receive_enemy_hit(after_hit)
+	check(after_applied and GameManager.hp < hp_before_after, "enemy hit lands again after the action ends")
+	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
+	HitstopManager.clear()
+	GameManager.hp = GameManager.max_hp
+	p.global_position = Vector3.ZERO
+	p.velocity = Vector3.ZERO
+	SkillManager.debug_reset_cooldowns()
+	await frames(3)
 
 	print("FLOW first-tier skills (A/S/D) + hitstop")
 	GameManager.shield = 0

@@ -1,8 +1,8 @@
 === core ===
-CORE_RESULT passed=1339 failed=0
+CORE_RESULT passed=1447 failed=0
 exit=0
 === flow ===
-FLOW_RESULT passed=174 failed=0
+FLOW_RESULT passed=182 failed=0
 exit=0
 === content ===
 CONTENT_RESULT passed=238 failed=0
