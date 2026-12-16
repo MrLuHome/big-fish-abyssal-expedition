@@ -3,16 +3,29 @@ extends Control
 ## Custom-drawn combat HUD anchored to a centered 16:9 safe rectangle so 21:9
 ## displays keep all information near the action, not at the far edges.
 ## Shows HP/shield, class/floor, boons, essence, timer, boss phases & poise,
-## cooldown masks + live key labels, ultimate charge, dodge availability,
-## notices, room banners and the perfect-dodge-aware controls hint.
+## a twelve-skill keyboard hotbar (A S D / F G H / Q W E R T Y), cooldown masks
+## + live key labels, ultimate charge, dodge availability, notices and banners.
 
 signal pause_requested
 
-const SLOT_ORDER: Array[StringName] = [&"attack", &"heavy", &"skill_1", &"skill_2", &"skill_3", &"ultimate", &"dodge"]
-const SLOT_ACTIONS: Array[String] = ["attack", "heavy", "skill_1", "skill_2", "skill_3", "ultimate", "dodge"]
-const SLOT_ICON_FALLBACK: Dictionary = {"attack": "icon_blade.png", "dodge": "icon_dodge.png"}
-const SLOT_CENTER_SIZE := 74.0
-const SLOT_GAP := 10.0
+const SKILL_SLOTS: Array[StringName] = [
+	&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"skill_5", &"skill_6",
+	&"skill_7", &"skill_8", &"skill_9", &"skill_10", &"skill_11", &"skill_12",
+]
+const SKILL_ACTIONS: Array[String] = [
+	"skill_1", "skill_2", "skill_3", "skill_4", "skill_5", "skill_6",
+	"skill_7", "skill_8", "skill_9", "skill_10", "skill_11", "skill_12",
+]
+const TIER_GROUPS: Array[Dictionary] = [
+	{"from": 0, "to": 3, "label": "初阶"},
+	{"from": 3, "to": 6, "label": "进阶"},
+	{"from": 6, "to": 9, "label": "高阶"},
+	{"from": 9, "to": 11, "label": "禁式"},
+	{"from": 11, "to": 12, "label": "终式 · 全屏"},
+]
+const SLOT_CENTER_SIZE := 64.0
+const SLOT_GAP := 6.0
+const DODGE_GAP := 18.0
 const DODGE_COLOR := Color(0.62, 0.88, 1.0)
 
 var _time := 0.0
@@ -141,6 +154,7 @@ func _draw() -> void:
 	_draw_banner(ox, oy, sw)
 	_draw_portal_prompt(ox, oy, sw, sh)
 	_draw_toasts(ox, oy, sh)
+	_draw_controls_hint(ox, oy, sw, sh)
 	_draw_skill_bar(ox, oy, sw, sh)
 
 
@@ -353,15 +367,25 @@ func _draw_portal_prompt(ox: float, oy: float, sw: float, sh: float) -> void:
 	else:
 		_ctxt("传送门已苏醒   ·   靠近后按  %s  深入下一层" % InputSetup.action_binding_text("interact"), cx, oy + 910.0, 16,
 			Color(0.64, 0.8, 0.93, 0.82), 500, 620.0)
-	if _first_room_hint and GameManager.room_index == 0 and not room.cleared_flag:
-		# Compact controls refresher during the opening seconds of a run.
-		var a := clampf((9.0 - _tutorial) / 1.5, 0.0, 1.0)
-		var hx := cx
-		var hy := oy + sh - 148.0
-		_ctxt("WASD 移动   ·   鼠标瞄准   ·   左键 连击 / 右键 重击   ·   空格 闪避（可取消后摇）", cx, hy, 17,
-			Color(0.72, 0.85, 0.96, 0.9 * a), 500, 900.0)
-		_ctxt("在敌人命中前一瞬间闪避 → 极限闪避：慢动作 · 大招充能 +10 · 战斗更从容", cx, hy + 26.0, 15,
-			Color(0.62, 0.76, 0.9, 0.72 * a), 400, 900.0)
+
+
+func _draw_controls_hint(ox: float, oy: float, sw: float, sh: float) -> void:
+	## Keyboard-only controls refresher during the opening seconds of a run.
+	if not _first_room_hint or GameManager.room_index != 0:
+		return
+	if GameManager.current_room == null or not is_instance_valid(GameManager.current_room):
+		return
+	var a := clampf((9.0 - _tutorial) / 1.5, 0.0, 1.0)
+	if a <= 0.01:
+		return
+	var cx := ox + sw * 0.5
+	var hy := oy + sh - 256.0
+	_box(Rect2(cx - 466.0, hy - 27.0, 932.0, 60.0), Color(0.012, 0.018, 0.03, 0.54 * a),
+		Color(0.3, 0.43, 0.58, 0.28 * a), 1, 5)
+	_ctxt("↑ ↓ ← → 移动并转向  ·  A S D / F G H / Q W E R T Y 十二技能  ·  空格 闪避（可取消后摇）", cx, hy, 17,
+		Color(0.76, 0.87, 0.97, 0.94 * a), 500, 920.0)
+	_ctxt("初阶 → 进阶 → 高阶 → 禁式 → 终式  ·  Y 为充能 100 的全屏大招  ·  极限闪避：慢动作 + 充能", cx, hy + 24.0, 15,
+		Color(0.64, 0.78, 0.91, 0.8 * a), 400, 920.0)
 
 
 func _draw_toasts(ox: float, oy: float, sh: float) -> void:
@@ -393,8 +417,6 @@ func _draw_toasts(ox: float, oy: float, sh: float) -> void:
 func _slot_icon_path(slot: StringName) -> String:
 	if slot == &"dodge":
 		return "res://art/ui/icon_dodge.png"
-	if slot == &"attack":
-		return "res://art/ui/skill_%s_1.png" % GameManager.class_id
 	var skill: SkillData = SkillManager.get_skill(slot)
 	if skill != null and skill.icon_path != "":
 		return skill.icon_path
@@ -402,14 +424,19 @@ func _slot_icon_path(slot: StringName) -> String:
 
 
 func _draw_skill_bar(ox: float, oy: float, sw: float, sh: float) -> void:
+	## One 12-slot row in the exact user-facing order A S D F G H Q W E R T Y,
+	## grouped by tier labels (初阶 → 进阶 → 高阶 → 禁式 → 终式). The dodge slot
+	## sits separately on the right. Key labels always read live bindings.
 	var accent: Color = GameConstants.class_color(GameManager.class_id)
 	var accent_soft: Color = GameConstants.class_accent(GameManager.class_id)
 	var slot_w := SLOT_CENTER_SIZE
 	var gap := SLOT_GAP
-	var n := float(SLOT_ORDER.size())
-	var total_w := n * slot_w + (n - 1.0) * gap
+	var skills_w := float(SKILL_SLOTS.size()) * slot_w + float(SKILL_SLOTS.size() - 1) * gap
+	var total_w := skills_w + DODGE_GAP + slot_w
 	var x0 := ox + sw * 0.5 - total_w * 0.5
-	var slot_y := oy + 962.0
+	var slot_y := oy + 980.0
+	var key_y := oy + 973.0
+	var header_y := oy + 952.0
 	# backing strip
 	var back := Rect2(x0 - 22.0, oy + 936.0, total_w + 44.0, 122.0)
 	_box(back, Color(0.018, 0.026, 0.04, 0.68), Color(0.24, 0.34, 0.47, 0.38), 1, 8)
@@ -417,87 +444,93 @@ func _draw_skill_bar(ox: float, oy: float, sw: float, sh: float) -> void:
 		Color(accent.r, accent.g, accent.b, 0.7), 2.0)
 	draw_line(Vector2(back.end.x - 92.0, back.position.y), Vector2(back.end.x - 22.0, back.position.y),
 		Color(accent.r, accent.g, accent.b, 0.7), 2.0)
+	# tier captions + group dividers
+	for gi in TIER_GROUPS.size():
+		var group: Dictionary = TIER_GROUPS[gi]
+		var from_i := int(group["from"])
+		var to_i := int(group["to"])
+		var gx0 := x0 + float(from_i) * (slot_w + gap)
+		var gx1 := x0 + float(to_i - 1) * (slot_w + gap) + slot_w
+		var is_final := to_i == SKILL_SLOTS.size()
+		var cap_col := accent_soft.lerp(Color.WHITE, 0.25) if is_final else Color(0.6, 0.72, 0.84, 0.88)
+		_ctxt(str(group["label"]), (gx0 + gx1) * 0.5, header_y, 12, cap_col, 700 if is_final else 600, gx1 - gx0 + gap)
+		if from_i > 0:
+			var split_x := gx0 - gap * 0.5
+			draw_line(Vector2(split_x, header_y - 11.0), Vector2(split_x, slot_y + slot_w - 7.0),
+				Color(accent.r, accent.g, accent.b, 0.16), 1.0)
 	var player: Player = GameManager.player as Player
-	for i in SLOT_ORDER.size():
-		var slot: StringName = SLOT_ORDER[i]
+	for i in SKILL_SLOTS.size():
+		var slot: StringName = SKILL_SLOTS[i]
 		var x := x0 + float(i) * (slot_w + gap)
 		var rect := Rect2(x, slot_y, slot_w, slot_w)
-		var key_text := InputSetup.action_binding_text(SLOT_ACTIONS[i])
-		var is_ult := slot == &"ultimate"
-		var is_dodge := slot == &"dodge"
-		var cd := 0.0
-		var cd_ratio := 0.0
-		var tint := accent.lerp(Color.WHITE, 0.5)
-		var ready := true
-		var skill: SkillData = null
-		if is_dodge:
-			if player != null:
-				cd = player.dodge_cd_remaining
-				cd_ratio = clampf(cd / maxf(GameManager.dodge_cooldown, 0.01), 0.0, 1.0)
-			ready = cd <= 0.001
-			tint = Color(0.74, 0.9, 1.0)
-		elif slot == &"attack":
-			ready = true
-		else:
-			skill = SkillManager.get_skill(slot)
-			cd = SkillManager.get_cooldown_remaining(slot)
-			cd_ratio = SkillManager.get_cooldown_ratio(slot)
-			ready = cd <= 0.001
-			if is_ult:
-				ready = SkillManager.get_ultimate_ready()
+		var key_text := InputSetup.action_binding_text(SKILL_ACTIONS[i])
+		var is_ult := i == SKILL_SLOTS.size() - 1
+		var skill: SkillData = SkillManager.get_skill(slot)
+		var cd := SkillManager.get_cooldown_remaining(slot)
+		var cd_ratio := SkillManager.get_cooldown_ratio(slot)
+		var ready := cd <= 0.001
+		if is_ult:
+			ready = SkillManager.get_ultimate_ready()
+		var tier_t := float(i) / float(maxi(SKILL_SLOTS.size() - 1, 1))
+		var tint := accent.lerp(Color.WHITE, 0.4 + 0.28 * tier_t)
+		var active_skill := player != null and skill != null and player.action_skill == skill
 		var is_fed: bool = _slot_feedback["slot"] == slot and float(_slot_feedback["t"]) > 0.0
 		var border := Color(accent.r, accent.g, accent.b, 0.45)
 		var bg := Color(accent.r * 0.075 + 0.025, accent.g * 0.075 + 0.03, accent.b * 0.075 + 0.04, 0.9)
 		if is_ult and SkillManager.get_ultimate_ready():
 			var pul := _pulse(4.2, 0.72, 1.0)
-			bg = Color(accent.r * 0.18 + 0.04, accent.g * 0.18 + 0.04, accent.b * 0.18 + 0.055, 0.95)
+			bg = Color(accent.r * 0.20 + 0.04, accent.g * 0.20 + 0.04, accent.b * 0.20 + 0.055, 0.95)
 			border = Color(accent.r, accent.g, accent.b, 0.95 * pul)
+		if active_skill:
+			border = accent_soft.lerp(Color.WHITE, 0.45)
+			bg = Color(accent.r * 0.18 + 0.03, accent.g * 0.18 + 0.03, accent.b * 0.18 + 0.04, 0.97)
 		if is_fed:
 			border = Color(1.0, 0.42, 0.35, 0.9 + 0.1 * _pulse(22.0))
 			bg = Color(0.16, 0.05, 0.045, 0.92)
-		_box(rect, bg, border, 2 if (is_ult and ready) or is_fed else 1, 6)
+		_box(rect, bg, border, 2 if (is_ult and ready) or is_fed or active_skill else 1, 5)
 		# icon
 		var icon_tint := tint if ready else Color(tint.r, tint.g, tint.b, 0.36)
 		var icon_path := _slot_icon_path(slot)
-		_draw_icon(icon_path, Rect2(x + 14.0, slot_y + 13.0, 46.0, 46.0), icon_tint)
+		_draw_icon(icon_path, Rect2(x + 11.0, slot_y + 11.0, 42.0, 42.0), icon_tint)
 		# key label above the slot (always reflects current bindings)
-		var key_w := slot_w + 22.0
-		_ctxt(key_text, x + slot_w * 0.5, slot_y - 11.0, 14, Color(0.7, 0.82, 0.95, 0.95) if ready else Color(0.5, 0.6, 0.7, 0.9), 600, key_w)
+		_ctxt(key_text, x + slot_w * 0.5, key_y, 14, Color(0.76, 0.86, 0.97, 0.98) if ready else Color(0.52, 0.62, 0.73, 0.9), 700, slot_w + 18.0)
 		# cooldown mask
 		if is_ult:
 			var charge := clampf(SkillManager.ult_charge / 100.0, 0.0, 1.0)
 			if not SkillManager.get_ultimate_ready():
-				draw_rect(Rect2(x + 3.0, slot_y + 3.0, slot_w - 6.0, slot_w - 6.0), Color(0.015, 0.022, 0.035, 0.55), true)
-				draw_rect(Rect2(x + 8.0, slot_y + 62.0, slot_w - 16.0, 5.0), Color(0.02, 0.03, 0.045, 0.92), true)
-				draw_rect(Rect2(x + 9.0, slot_y + 63.0, (slot_w - 18.0) * charge, 3.0), accent.lerp(Color.WHITE, 0.25), true)
-				_ctxt("%d%%" % int(round(SkillManager.ult_charge)), x + slot_w * 0.5, slot_y + 55.0, 16, Color(0.9, 0.95, 1.0), 700, slot_w)
+				draw_rect(Rect2(x + 2.0, slot_y + 2.0, slot_w - 4.0, slot_w - 4.0), Color(0.015, 0.022, 0.035, 0.62), true)
+				draw_rect(Rect2(x + 7.0, slot_y + 53.0, slot_w - 14.0, 5.0), Color(0.02, 0.03, 0.045, 0.92), true)
+				draw_rect(Rect2(x + 8.0, slot_y + 54.0, (slot_w - 16.0) * charge, 3.0), accent.lerp(Color.WHITE, 0.25), true)
+				_ctxt("%d%%" % int(round(SkillManager.ult_charge)), x + slot_w * 0.5, slot_y + 47.0, 16, Color(0.94, 0.97, 1.0), 700, slot_w)
 			else:
-				_ctxt("就绪", x + slot_w * 0.5, slot_y + 68.0, 13, accent_soft.lerp(Color.WHITE, 0.3), 700, slot_w)
-		elif cd > 0.0 and not is_dodge:
+				_ctxt("就绪", x + slot_w * 0.5, slot_y + 55.0, 12, accent_soft.lerp(Color.WHITE, 0.3), 700, slot_w)
+		elif cd > 0.0:
 			# bottom-up mask + bright boundary, seconds in the center
-			var mask_h := 70.0 * clampf(cd_ratio, 0.0, 1.0)
-			var top := slot_y + 2.0 + (70.0 - mask_h)
+			var mask_h := float(slot_w - 4) * clampf(cd_ratio, 0.0, 1.0)
+			var top := slot_y + 2.0 + (float(slot_w - 4) - mask_h)
 			draw_rect(Rect2(x + 2.0, top, slot_w - 4.0, mask_h), Color(0.012, 0.018, 0.03, 0.82), true)
 			if mask_h > 0.7:
 				draw_line(Vector2(x + 4.0, top), Vector2(x + slot_w - 4.0, top), Color(accent.r, accent.g, accent.b, 0.62), 1.5)
-			_ctxt("%.1f" % cd, x + slot_w * 0.5, slot_y + 45.0, 24, Color(0.95, 0.97, 1.0), 700, slot_w)
-		elif is_dodge:
-			if cd > 0.0:
-				var dh := 70.0 * clampf(cd_ratio, 0.0, 1.0)
-				draw_rect(Rect2(x + 2.0, slot_y + 2.0 + (70.0 - dh), slot_w - 4.0, dh), Color(0.012, 0.018, 0.03, 0.74), true)
-				_ctxt("%.1f" % cd, x + slot_w * 0.5, slot_y + 45.0, 22, Color(0.95, 0.97, 1.0), 700, slot_w)
-			else:
-				_ctxt("READY", x + slot_w * 0.5, slot_y + 69.0, 11, Color(0.65, 0.87, 1.0, 0.9), 600, slot_w)
-		elif slot == &"attack":
-			# three little chain pips, lighting up according to the current combo
-			var lit := 0
-			if player != null and player.action_skill != null and player.action_skill.slot in [&"basic_1", &"basic_2", &"basic_3"]:
-				lit = [&"basic_1", &"basic_2", &"basic_3"].find(player.action_skill.slot) + 1
-			elif player != null and player.combo_next_slot != &"":
-				lit = [&"basic_2", &"basic_3"].find(player.combo_next_slot) + 1
-			for dot_i in 3:
-				var dc := Color(accent.r, accent.g, accent.b, 0.9) if dot_i < lit else Color(0.28, 0.36, 0.46, 0.85)
-				draw_circle(Vector2(x + 28.0 + dot_i * 9.0, slot_y + 68.0), 2.6, dc)
+			_ctxt("%.1f" % cd, x + slot_w * 0.5, slot_y + 42.0, 21, Color(0.95, 0.97, 1.0), 700, slot_w)
+	# dodge slot on the right, visually separated from the twelve skills
+	var dx := x0 + skills_w + DODGE_GAP
+	var drect := Rect2(dx, slot_y, slot_w, slot_w)
+	var dcd := 0.0
+	if player != null:
+		dcd = player.dodge_cd_remaining
+	var d_ratio := clampf(dcd / maxf(GameManager.dodge_cooldown, 0.01), 0.0, 1.0)
+	var d_ready := dcd <= 0.001
+	_box(drect, Color(0.04, 0.07, 0.105, 0.92), Color(0.5, 0.74, 0.95, 0.62 if d_ready else 0.32), 2 if d_ready else 1, 5)
+	_draw_icon(_slot_icon_path(&"dodge"), Rect2(dx + 11.0, slot_y + 11.0, 42.0, 42.0),
+		Color(0.77, 0.92, 1.0) if d_ready else Color(0.48, 0.62, 0.74, 0.55))
+	_ctxt("闪避", dx + slot_w * 0.5, header_y, 12, Color(0.64, 0.83, 0.98, 0.9), 600, slot_w + 18.0)
+	_ctxt(InputSetup.action_binding_text("dodge"), dx + slot_w * 0.5, key_y, 14, Color(0.78, 0.9, 1.0, 0.98) if d_ready else Color(0.52, 0.63, 0.74, 0.9), 700, slot_w + 18.0)
+	if dcd > 0.0:
+		var dh := float(slot_w - 4) * d_ratio
+		draw_rect(Rect2(dx + 2.0, slot_y + 2.0 + (float(slot_w - 4) - dh), slot_w - 4.0, dh), Color(0.012, 0.018, 0.03, 0.76), true)
+		_ctxt("%.1f" % dcd, dx + slot_w * 0.5, slot_y + 42.0, 21, Color(0.95, 0.97, 1.0), 700, slot_w)
+	else:
+		_ctxt("READY", dx + slot_w * 0.5, slot_y + 55.0, 11, Color(0.65, 0.87, 1.0, 0.9), 600, slot_w)
 	# denied reason drawn above the bar centre (brief, non-blocking)
 	if float(_slot_feedback["t"]) > 0.0 and str(_slot_feedback["reason"]) != "":
 		var reason := str(_slot_feedback["reason"])

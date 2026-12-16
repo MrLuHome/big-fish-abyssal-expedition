@@ -14,12 +14,19 @@ for d in (VFX, UI):
     d.mkdir(parents=True, exist_ok=True)
 
 
-def save_mask(name: str, alpha: np.ndarray, brightness: np.ndarray | None = None, folder: Path = VFX) -> None:
-    """White/grey tintable mask: RGB is emission intensity, A is coverage."""
+def save_mask(name: str, alpha: np.ndarray, brightness: np.ndarray | None = None, folder: Path = VFX,
+              premultiply: bool = False) -> None:
+    """White/grey tintable mask: RGB is emission intensity, A is coverage.
+
+    Decals use premultiply=True: Godot's Decal emission reads RGB directly and
+    ignores alpha, so RGB must be zero outside the mask or the projector shows
+    a glowing square.
+    """
     h, w = alpha.shape
     if brightness is None:
         brightness = np.ones_like(alpha)
-    rgb = (np.clip(brightness, 0, 1) * 255).astype(np.uint8)
+    rgb_values = np.clip(brightness * alpha, 0, 1) if premultiply else np.clip(brightness, 0, 1)
+    rgb = (rgb_values * 255).astype(np.uint8)
     a = (np.clip(alpha, 0, 1) * 255).astype(np.uint8)
     arr = np.dstack([rgb, rgb, rgb, a])
     Image.fromarray(arr, "RGBA").save(folder / name)
@@ -127,9 +134,9 @@ def crack_mask(size: int, arms: int, thick: int, seed: int, branch: int = 2, cor
 def make_decals() -> None:
     size = 512
     blue = crack_mask(size, 8, 3, 4108, branch=2)
-    save_mask("decal_crack_blue.png", blue, 0.55 + 0.45 * blue)
+    save_mask("decal_crack_blue.png", blue, 0.55 + 0.45 * blue, premultiply=True)
     orange = crack_mask(size, 7, 6, 7741, branch=2, core_r=0.078)
-    save_mask("decal_crack_orange.png", orange, 0.62 + 0.38 * orange)
+    save_mask("decal_crack_orange.png", orange, 0.62 + 0.38 * orange, premultiply=True)
 
     # scorch blob
     rr = np.random.default_rng(88)
@@ -144,7 +151,7 @@ def make_decals() -> None:
     noise = np.kron(noise, np.ones((16, 16), dtype=np.float32))
     noise = np.asarray(Image.fromarray((noise * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
     alpha *= np.clip(0.55 + noise * 0.9, 0, 1)
-    save_mask("decal_scorch.png", alpha, 0.35 + 0.5 * noise)
+    save_mask("decal_scorch.png", alpha, 0.35 + 0.5 * noise, premultiply=True)
 
     # long slash mark
     ss = 1024
@@ -165,7 +172,7 @@ def make_decals() -> None:
     blur = im.filter(ImageFilter.GaussianBlur(6))
     a = np.asarray(im).astype(np.float32) / 255
     b = np.asarray(blur).astype(np.float32) / 255
-    save_mask("decal_slash.png", np.clip(np.maximum(a, b * 0.75), 0, 1), 0.65 + 0.35 * a)
+    save_mask("decal_slash.png", np.clip(np.maximum(a, b * 0.75), 0, 1), 0.65 + 0.35 * a, premultiply=True)
 
     # ring impact
     y, x = np.mgrid[0:size, 0:size].astype(np.float32) / (size - 1) - 0.5
@@ -174,7 +181,7 @@ def make_decals() -> None:
     ring_r = 0.77 + 0.035 * np.sin(th_ * 13) + 0.02 * np.sin(th_ * 29 + 1)
     ring = np.exp(-((r - ring_r) / 0.032) ** 2)
     outer = np.clip((r - ring_r - 0.12) / 0.05, 0, 1) * np.clip((0.9 - r) / 0.1, 0, 1)
-    save_mask("decal_ring.png", np.clip(ring + outer * 0.38, 0, 1), 0.7 + 0.3 * ring)
+    save_mask("decal_ring.png", np.clip(ring + outer * 0.38, 0, 1), 0.7 + 0.3 * ring, premultiply=True)
 
     # crossed sword-rain lines
     im = Image.new("L", (1024, 1024), 0)
@@ -190,7 +197,7 @@ def make_decals() -> None:
     blur = im.filter(ImageFilter.GaussianBlur(5))
     a = np.asarray(im).astype(np.float32) / 255
     b = np.asarray(blur).astype(np.float32) / 255
-    save_mask("decal_sword_lines.png", np.clip(np.maximum(a, b * 0.8), 0, 1), 0.66 + 0.34 * a)
+    save_mask("decal_sword_lines.png", np.clip(np.maximum(a, b * 0.8), 0, 1), 0.66 + 0.34 * a, premultiply=True)
     print("Decals:", len(list(VFX.glob("decal_*.png"))))
 
 

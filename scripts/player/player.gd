@@ -1,10 +1,14 @@
 class_name Player
 extends CharacterBody3D
-## Player controller. Combat commands flow:
+## Player controller (keyboard-only controls).
+##   Arrow keys → 8-way movement; the pressed direction also turns the fish.
+##   A S D F G H Q W E R T Y → 12 skills cast exactly along the facing direction.
+##   Space → dodge. No mouse position is read for aiming or attacks.
+## Combat commands flow:
 ##   _unhandled_input → buffer → SkillManager.try_cast → cast_requested → _on_cast_requested
 ## Only _on_cast_requested starts an action. AttackResolver owns all hit geometry,
 ## timing, hit ids and buff-triggered extra hits. All state changes go through
-## CombatStateMachine; rendering is handled by StickRig.
+## CombatStateMachine; rendering is handled by FishRig.
 
 signal died
 signal health_low(ratio: float)
@@ -20,18 +24,20 @@ const DODGE_DISTANCE := 3.5
 const DODGE_IFRAMES := 0.19
 const HURT_RADIUS := 0.46
 const HIT_HEIGHT := 1.05
-const ACTION_NAMES: Array[String] = ["attack", "heavy", "skill_1", "skill_2", "skill_3", "ultimate", "dodge"]
+const ACTION_NAMES: Array[String] = [
+	"skill_1", "skill_2", "skill_3", "skill_4", "skill_5", "skill_6",
+	"skill_7", "skill_8", "skill_9", "skill_10", "skill_11", "skill_12", "dodge",
+]
 
 var class_id := "sword"
 var fsm := CombatStateMachine.new()
-var rig: StickRig
+var rig: FishRig
 var visual_root: Node3D
 var shape_node: CollisionShape3D
 
 var aim_point := Vector3(0, 0, -4)
 var aim_dir := Vector3(0, 0, -1)
 var facing_yaw := 0.0
-var aim_override: Variant = null
 
 var action_skill: SkillData
 var action_inst_id: int = -1
@@ -46,9 +52,6 @@ var _action_tick_ghost := 0.0
 
 var buffered_slot: StringName = &""
 var buffer_time := 0.0
-var combo_next_slot: StringName = &""
-var combo_timer := 0.0
-
 var dodge_cd_remaining := 0.0
 var dodge_elapsed := 0.0
 var _dodge_start := Vector3.ZERO
@@ -64,8 +67,6 @@ var resonance_counter := 0
 var hitstun_remaining := 0.0
 var push_velocity := Vector3.ZERO
 var _was_input_blocked := false
-var _auto_repeat_guard := 0.0
-var _debug_auto_attack := false
 var _request_count := 0
 var _input_blocked_cleared := false
 var _last_damage_source := ""
@@ -84,8 +85,8 @@ func _ready() -> void:
 	visual_root = Node3D.new()
 	visual_root.name = "VisualRoot"
 	add_child(visual_root)
-	rig = StickRig.new()
-	rig.name = "StickRig"
+	rig = FishRig.new()
+	rig.name = "FishRig"
 	visual_root.add_child(rig)
 	rig.setup(class_id)
 	fsm.state_changed.connect(_on_fsm_changed)
@@ -109,7 +110,7 @@ func _notification(what: int) -> void:
 	# Losing window focus must never leave a held command or stale buffer behind.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_clear_buffered()
-		for action in ["attack", "heavy", "skill_1", "skill_2", "skill_3", "ultimate", "dodge"]:
+		for action in ACTION_NAMES:
 			Input.action_release(action)
 
 
@@ -137,12 +138,24 @@ func get_aim_point() -> Vector3:
 	return aim_point
 
 
+func get_aim_dir() -> Vector3:
+	return aim_dir
+
+
 func debug_set_aim(point: Vector3) -> void:
-	aim_override = point
+	## Test/scripting hook. With mouse aiming removed this simply turns the fish
+	## toward a world point; combat direction remains the facing direction.
+	var origin := Vector3(global_position.x, 0.0, global_position.z)
+	var d := Vector3(point.x - origin.x, 0.0, point.z - origin.z)
+	if d.length_squared() > 0.0004:
+		aim_dir = d.normalized()
+		facing_yaw = atan2(aim_dir.x, -aim_dir.z)
+		aim_point = Vector3(point.x, 0.0, point.z)
+		visual_root.rotation.y = facing_yaw
 
 
 func clear_debug_aim() -> void:
-	aim_override = null
+	pass
 
 
 func _on_fsm_changed(previous: int, current: int) -> void:
@@ -161,13 +174,8 @@ func _on_run_state_changed(state: int) -> void:
 			rig.set_mode(&"normal")
 		velocity = Vector3.ZERO
 		push_velocity = Vector3.ZERO
-		Input.action_release("attack")
-		Input.action_release("heavy")
-		Input.action_release("skill_1")
-		Input.action_release("skill_2")
-		Input.action_release("skill_3")
-		Input.action_release("ultimate")
-		Input.action_release("dodge")
+		for action in ACTION_NAMES:
+			Input.action_release(action)
 
 
 func _input_blocked_tick() -> bool:
@@ -218,14 +226,14 @@ func _request_terminal_action(action: String) -> void:
 	elif fsm.state == GameConstants.PlayerState.ACTION:
 		var remaining := action_duration - action_elapsed
 		# Buffer only inside the final 0.16s so mashing doesn't queue stale commands.
-		# Dodge can cancel recovery from skill.dodge_cancel_from directly.
 		if remaining <= BUFFER_WINDOW + 0.02:
 			buffered_slot = slot
 			buffer_time = BUFFER_WINDOW
-		elif remaining <= float(action_skill.chain_window) and action_skill.slot in [&"basic_1", &"basic_2", &"basic_3"] and action == "attack":
-			# Slightly earlier combo input is allowed so fast three-hit strings feel fluid.
+	elif fsm.state == GameConstants.PlayerState.DODGE:
+		var remaining_dodge := DODGE_DURATION - dodge_elapsed
+		if remaining_dodge <= BUFFER_WINDOW + 0.02:
 			buffered_slot = slot
-			buffer_time = remaining + 0.05
+			buffer_time = BUFFER_WINDOW
 
 
 func _handle_dodge_request() -> void:
@@ -247,14 +255,8 @@ func _attempt_slot(slot: StringName) -> bool:
 		return false
 	if slot == &"dodge":
 		return _start_dodge()
-	var target := slot
-	if slot == &"attack":
-		if combo_timer > 0.0 and combo_next_slot != &"":
-			target = combo_next_slot
-		else:
-			target = &"basic_1"
 	# Single authoritative cast call. SkillManager validates state, cooldown, charge.
-	return SkillManager.try_cast(target)
+	return SkillManager.try_cast(slot)
 
 
 func validate_cast(_skill: SkillData) -> bool:
@@ -274,6 +276,9 @@ func _on_cast_requested(skill: SkillData) -> void:
 	action_duration = skill.total_time()
 	action_start = Vector3(global_position.x, 0.0, global_position.z)
 	action_empowered = empowered_mult > 1.001
+	# Holding an arrow key while pressing a skill turns first, then casts: the
+	# keyboard direction is the only aiming input in the game.
+	_face_move_input()
 	var aim_data := _resolve_cast_aim(skill)
 	action_dir = aim_data["dir"]
 	action_aim = aim_data["point"]
@@ -281,10 +286,6 @@ func _on_cast_requested(skill: SkillData) -> void:
 		action_end = AttackResolver.dash_endpoint(str(skill.class_id), action_start, action_dir)
 	else:
 		action_end = action_start
-	# Reset combo memory for any non-basic action. Basic chains advance at finish.
-	if not (skill.slot in [&"basic_1", &"basic_2", &"basic_3"]):
-		combo_timer = 0.0
-		combo_next_slot = &""
 	fsm.transition(GameConstants.PlayerState.ACTION)
 	rig.begin_action(skill)
 	rig.set_mode(&"normal")
@@ -292,7 +293,7 @@ func _on_cast_requested(skill: SkillData) -> void:
 	_clear_buffered()
 	var inst := AttackResolver.begin_skill(skill, self, action_dir, action_aim)
 	action_inst_id = int(inst.get("id", -1))
-	# Face aim immediately for crisp attack direction readability.
+	# Face the committed action direction immediately for crisp readability.
 	facing_yaw = atan2(action_dir.x, -action_dir.z)
 	visual_root.rotation.y = facing_yaw
 	velocity.x = 0.0
@@ -300,41 +301,15 @@ func _on_cast_requested(skill: SkillData) -> void:
 
 
 func _resolve_cast_aim(skill: SkillData) -> Dictionary:
-	var raw_point := _read_aim_point()
 	var origin := Vector3(global_position.x, 0.0, global_position.z)
-	var raw_dir := Vector3(raw_point.x - origin.x, 0.0, raw_point.z - origin.z)
-	if raw_dir.length_squared() < 0.01:
-		raw_dir = get_facing_dir()
-	raw_dir = raw_dir.normalized()
-	var point := raw_point
-	var dir := raw_dir
-	var melee := skill.class_id in [&"sword", &"fist"] or skill.tags.has(&"melee")
-	if melee and not (skill.tags.has(&"dash") and skill.class_id == &"gun"):
-		# Smart orientation snap: cursor-near enemy or a tight 34° cone ahead.
-		var best: Node3D = null
-		var best_score := INF
-		for enemy in _room_enemies():
-			var ep: Vector3 = enemy.global_position
-			var to_e := Vector3(ep.x - origin.x, 0, ep.z - origin.z)
-			var d := to_e.length()
-			if d < 0.05 or d > 5.2:
-				continue
-			var ang := rad_to_deg(acos(clampf(to_e.normalized().dot(raw_dir), -1.0, 1.0)))
-			var cursor_dist := Vector2(ep.x - raw_point.x, ep.z - raw_point.z).length()
-			var near_cursor := cursor_dist <= 2.1 + float(enemy.get_hurt_radius())
-			if ang <= 34.0 or near_cursor:
-				var score := ang * 0.7 + d * 0.35 + cursor_dist * 0.15
-				if score < best_score:
-					best_score = score
-					best = enemy
-		if best != null:
-			var bp: Vector3 = best.global_position
-			var snap := Vector3(bp.x - origin.x, 0, bp.z - origin.z)
-			if snap.length_squared() > 0.0025:
-				dir = snap.normalized()
-				# For aim-point abilities snap to the target's feet; for cones/lines
-				# this direction is what matters.
-				point = Vector3(bp.x, 0.0, bp.z)
+	var dir := aim_dir
+	if dir.length_squared() < 0.0004:
+		dir = Vector3(0.0, 0.0, -1.0)
+	dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	# No cursor, no target snapping: delayed areas land straight ahead along the
+	# facing direction at the skill's own anchor distance.
+	var reach := maxf(skill.aim_distance, 0.5)
+	var point := origin + dir * reach
 	point = GameConstants.clamp_to_arena(Vector3(point.x, 0.0, point.z), 0.5)
 	return {"dir": dir, "point": point}
 
@@ -344,22 +319,6 @@ func _room_enemies() -> Array:
 	if room != null and is_instance_valid(room) and room.has_method("get_alive_enemies"):
 		return room.get_alive_enemies()
 	return []
-
-
-func _read_aim_point() -> Vector3:
-	if aim_override != null:
-		var o: Vector3 = aim_override
-		return Vector3(o.x, 0.0, o.z)
-	var room: Node = GameManager.current_room
-	if room != null and is_instance_valid(room):
-		var cam_rig: CameraRig = room.get("camera_rig")
-		if cam_rig != null and is_instance_valid(cam_rig):
-			var p := cam_rig.get_pointer_ground_point()
-			if p != Vector3.INF:
-				return Vector3(p.x, 0.0, p.z)
-	if aim_point != Vector3.ZERO:
-		return aim_point
-	return Vector3(global_position.x, 0.0, global_position.z - 4.0)
 
 
 func _process(delta: float) -> void:
@@ -375,16 +334,10 @@ func _physics_process(delta: float) -> void:
 	# Timers -----------------------------------------------------------------
 	if buffer_time > 0.0:
 		buffer_time = maxf(buffer_time - delta, 0.0)
-		if buffer_time <= 0.0 and fsm.state == GameConstants.PlayerState.ACTION:
+		if buffer_time <= 0.0 and fsm.state in [GameConstants.PlayerState.ACTION, GameConstants.PlayerState.DODGE]:
 			buffered_slot = &""
-	if combo_timer > 0.0:
-		combo_timer = maxf(combo_timer - delta, 0.0)
-		if combo_timer <= 0.0:
-			combo_next_slot = &""
 	if dodge_cd_remaining > 0.0:
 		dodge_cd_remaining = maxf(dodge_cd_remaining - delta, 0.0)
-	if _auto_repeat_guard > 0.0:
-		_auto_repeat_guard = maxf(_auto_repeat_guard - delta, 0.0)
 	_update_aim()
 	# State branches ----------------------------------------------------------
 	match fsm.state:
@@ -408,24 +361,23 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_aim() -> void:
-	if aim_override != null:
-		var o: Vector3 = aim_override
-		var origin := Vector3(global_position.x, 0.0, global_position.z)
-		var d := Vector3(o.x - origin.x, 0.0, o.z - origin.z)
-		if d.length_squared() > 0.004:
-			aim_dir = d.normalized()
-		aim_point = Vector3(o.x, 0.0, o.z)
-		if fsm.state != GameConstants.PlayerState.ACTION:
-			facing_yaw = atan2(aim_dir.x, -aim_dir.z)
-		return
-	var p := _read_aim_point()
-	aim_point = p
-	var flat := Vector3(p.x - global_position.x, 0.0, p.z - global_position.z)
-	if flat.length_squared() > 0.09:
-		aim_dir = flat.normalized()
-		if fsm.state != GameConstants.PlayerState.ACTION:
-			facing_yaw = atan2(aim_dir.x, -aim_dir.z)
-	elif fsm.state != GameConstants.PlayerState.ACTION:
+	## Facing is driven purely by the last movement direction. During an action
+	## or dodge the direction is locked; after it ends, held arrows turn again.
+	if fsm.state == GameConstants.PlayerState.IDLE or fsm.state == GameConstants.PlayerState.MOVE:
+		_face_move_input()
+	if aim_dir.length_squared() < 0.0004:
+		aim_dir = Vector3(0.0, 0.0, -1.0)
+	facing_yaw = atan2(aim_dir.x, -aim_dir.z)
+	aim_point = Vector3(global_position.x + aim_dir.x * 4.0, 0.0, global_position.z + aim_dir.z * 4.0)
+
+
+func _face_move_input() -> void:
+	## Direction keys both move and aim. This is also called right before a cast
+	## so pressing a direction and a skill on the same frame turns first.
+	var input_vec := _read_move_input()
+	if input_vec.length_squared() > 0.0004:
+		input_vec = input_vec.normalized()
+		aim_dir = Vector3(input_vec.x, 0.0, input_vec.y).normalized()
 		facing_yaw = atan2(aim_dir.x, -aim_dir.z)
 
 
@@ -457,11 +409,6 @@ func _physics_locomotion(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, DECELERATION * delta)
 	move_and_slide()
 	_clamp_to_arena()
-	# Holding LMB repeats the basic chain / rapid fire once each swing ends.
-	if _debug_auto_attack or Input.is_action_pressed("attack"):
-		if _auto_repeat_guard <= 0.0 and Input.is_action_just_released("attack") == false:
-			if _debug_auto_attack or Input.is_action_pressed("attack"):
-				_attempt_slot(&"attack")
 
 
 func _physics_action(delta: float) -> void:
@@ -499,28 +446,14 @@ func _physics_action(delta: float) -> void:
 
 
 func _finish_action() -> void:
-	var finished := action_skill
 	action_inst_id = -1
-	# Basic chain memory survives into the idle gap for `chain_window` seconds.
-	if finished != null and finished.slot in [&"basic_1", &"basic_2", &"basic_3"]:
-		combo_next_slot = finished.combo_next
-		combo_timer = finished.chain_window
-	else:
-		combo_next_slot = &""
-		combo_timer = 0.0
-	_auto_repeat_guard = 0.035
 	# Leave ACTION first so validate_cast accepts the buffered follow-up.
 	fsm.transition(GameConstants.PlayerState.IDLE)
 	var next_slot := buffered_slot
 	if next_slot != &"" and buffer_time > 0.0:
 		buffered_slot = &""
 		buffer_time = 0.0
-		# Auto-repeat LMB takes priority over a stale buffered skill.
 		if _attempt_slot(next_slot):
-			return
-	# Holding LMB auto-chains (also covers test bots that use _debug_auto_attack).
-	if Input.is_action_pressed("attack") or _debug_auto_attack:
-		if _attempt_slot(&"attack"):
 			return
 	action_skill = null
 	rig.end_action()
@@ -542,6 +475,8 @@ func _start_dodge() -> bool:
 	if dir.length_squared() < 0.01:
 		dir = Vector3(aim_dir.x, 0, aim_dir.z)
 	dir = dir.normalized()
+	aim_dir = dir
+	facing_yaw = atan2(aim_dir.x, -aim_dir.z)
 	_dodge_start = Vector3(global_position.x, 0.0, global_position.z)
 	var dist := DODGE_DISTANCE * GameManager.dodge_distance_mult
 	var end := GameConstants.clamp_to_arena(_dodge_start + dir * dist, 0.62)
@@ -647,8 +582,6 @@ func _on_damaged(hit: HitEvent) -> void:
 	fsm.transition(GameConstants.PlayerState.HITSTUN)
 	rig.set_mode(&"hitstun")
 	rig.end_action()
-	combo_timer = 0.0
-	combo_next_slot = &""
 	_clear_buffered()
 
 
@@ -752,8 +685,6 @@ func prepare_room(spawn_pos: Vector3) -> void:
 	hitstun_remaining = 0.0
 	resonance_counter = 0
 	empowered_mult = 1.0
-	combo_timer = 0.0
-	combo_next_slot = &""
 	dodge_cd_remaining = 0.0
 	dodge_elapsed = 0.0
 	aim_dir = Vector3(0.0, 0.0, -1.0)
@@ -779,15 +710,11 @@ func debug_force_action(action: String) -> void:
 	_request_terminal_action(action)
 
 
-func debug_set_auto_attack(enabled: bool) -> void:
-	_debug_auto_attack = enabled
-
-
 func debug_snapshot() -> Dictionary:
 	return {
 		"state": GameConstants.STATE_NAMES[fsm.state], "skill": action_skill.id if action_skill != null else &"",
 		"elapsed": action_elapsed, "duration": action_duration, "buffered": buffered_slot,
 		"dodge_cd": dodge_cd_remaining, "dodge_elapsed": dodge_elapsed, "invincible": is_invincible(),
 		"empowered": empowered_mult, "requests": _request_count, "resonance": resonance_counter,
-		"combo_next": combo_next_slot, "pos": global_position,
+		"facing": aim_dir, "aim": aim_point, "pos": global_position,
 	}

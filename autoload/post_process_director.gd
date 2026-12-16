@@ -28,6 +28,13 @@ var _heat_remaining := 0.0
 var _heat_duration := 0.0
 var _heat_priority := -1
 
+var _ult_remaining := 0.0
+var _ult_duration := 0.0
+var _ult_elapsed := 0.0
+var _ult_style := 0.0
+var _ult_strength := 0.0
+var _ult_color := Vector3(0.45, 0.68, 1.0)
+
 var _danger := 0.0
 var _visible := false
 var _settings_cache: Dictionary = {}
@@ -136,6 +143,23 @@ func request_heat(strength: float, duration: float = 0.3, priority: int = 1) -> 
 	_refresh_visibility()
 
 
+func request_ultimate_visual(style: String, color: Color, duration: float = 2.2) -> void:
+	## Full-screen "终式" energy overlay. 3D arena effects and the HUD stay
+	## separate; this only adds a screen-space light pattern below the UI.
+	_ult_style = 0.0
+	match style:
+		"gun":
+			_ult_style = 1.0
+		"fist":
+			_ult_style = 2.0
+	_ult_duration = maxf(duration, 0.25)
+	_ult_remaining = _ult_duration
+	_ult_elapsed = 0.0
+	_ult_strength = 1.0
+	_ult_color = Vector3(color.r, color.g, color.b)
+	_refresh_visibility()
+
+
 func clear_feedback() -> void:
 	_impact_frames_left = 0
 	_impact_priority = -1
@@ -151,6 +175,10 @@ func clear_feedback() -> void:
 	_heat_remaining = 0.0
 	_heat_duration = 0.0
 	_heat_priority = -1
+	_ult_remaining = 0.0
+	_ult_duration = 0.0
+	_ult_elapsed = 0.0
+	_ult_strength = 0.0
 	_push_uniforms()
 	_refresh_visibility()
 
@@ -171,6 +199,11 @@ func _process(_delta: float) -> void:
 	_chromatic_remaining = _decay(_chromatic_remaining, real_dt)
 	_blur_remaining = _decay(_blur_remaining, real_dt)
 	_heat_remaining = _decay(_heat_remaining, real_dt)
+	if _ult_remaining > 0.0:
+		_ult_remaining = maxf(_ult_remaining - real_dt, 0.0)
+		_ult_elapsed += real_dt
+		if _ult_remaining <= 0.0:
+			_ult_strength = 0.0
 	if _chromatic_remaining <= 0.0:
 		_chromatic_strength = 0.0
 		_chromatic_duration = 0.0
@@ -220,18 +253,23 @@ func _push_uniforms() -> void:
 	_material.set_shader_parameter("chromatic", _chromatic_strength * _envelope(_chromatic_remaining, _chromatic_duration))
 	_material.set_shader_parameter("radial_blur", _blur_strength * _envelope(_blur_remaining, _blur_duration))
 	_material.set_shader_parameter("heat", _heat_strength * _envelope(_heat_remaining, _heat_duration))
+	_material.set_shader_parameter("ult_strength", _ult_strength if _ult_remaining > 0.0 else 0.0)
+	_material.set_shader_parameter("ult_time", _ult_elapsed)
+	_material.set_shader_parameter("ult_duration", _ult_duration)
+	_material.set_shader_parameter("ult_style", _ult_style)
+	_material.set_shader_parameter("ult_color", _ult_color)
 	_material.set_shader_parameter("danger", _danger)
 
 
 func _refresh_visibility() -> void:
-	var should_show := _impact_frames_left > 0 or _chromatic_remaining > 0.0 or _blur_remaining > 0.0 or _heat_remaining > 0.0 or _danger > 0.001
+	var should_show := _impact_frames_left > 0 or _chromatic_remaining > 0.0 or _blur_remaining > 0.0 or _heat_remaining > 0.0 or _ult_remaining > 0.0 or _danger > 0.001
 	if _rect != null:
 		_rect.visible = should_show
 	_visible = should_show
 
 
 func is_busy() -> bool:
-	return _impact_frames_left > 0 or _chromatic_remaining > 0.0 or _blur_remaining > 0.0 or _heat_remaining > 0.0
+	return _impact_frames_left > 0 or _chromatic_remaining > 0.0 or _blur_remaining > 0.0 or _heat_remaining > 0.0 or _ult_remaining > 0.0
 
 
 func debug_state() -> Dictionary:
@@ -244,6 +282,9 @@ func debug_state() -> Dictionary:
 		"blur_strength": _blur_strength,
 		"heat_remaining": _heat_remaining,
 		"heat_strength": _heat_strength,
+		"ult_remaining": _ult_remaining,
+		"ult_strength": _ult_strength,
+		"ult_style": _ult_style,
 		"danger": _danger,
 		"visible": _visible,
 	}

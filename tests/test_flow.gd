@@ -1,7 +1,8 @@
 extends Node
-## Integration test: menu → sword combat (basic chain, buffer, dodge-cancel,
-## perfect dodge, damage taken) → room clear → boon → portal → all rooms → boss
-## phase transitions & attack families → victory report → retry/pause flows.
+## Integration test: menu → keyboard facing (arrows only) → sword A/S/D first-tier
+## skills → F buffer into G → dodge-cancel → perfect dodge → damage taken → room
+## clear → boon → portal → all rooms → boss phases & attack families → victory
+## report → retry/pause flows.
 
 var main: Node
 var passed := 0
@@ -160,7 +161,34 @@ func run_all() -> void:
 	freeze_enemies(room)
 	await game_wait(0.3)
 
-	print("FLOW basic chain + hitstop")
+	print("FLOW keyboard direction = facing")
+	var dir_cases := [
+		["move_left", Vector3(-1, 0, 0), "left"],
+		["move_up", Vector3(0, 0, -1), "up"],
+		["move_right", Vector3(1, 0, 0), "right"],
+		["move_down", Vector3(0, 0, 1), "down"],
+	]
+	for dc in dir_cases:
+		Input.action_press(dc[0])
+		await frames(3)
+		check(p.aim_dir.dot(dc[1]) > 0.9, "arrow %s turns the fish and aim direction" % dc[2])
+		check(p.get_facing_dir().dot(dc[1]) > 0.9, "arrow %s updates facing" % dc[2])
+		Input.action_release(dc[0])
+		await frames(2)
+	# A skill pressed while holding an arrow commits that direction with no mouse.
+	Input.action_press("move_up")
+	await frames(2)
+	SkillManager.debug_reset_cooldowns()
+	p.debug_force_action("skill_1")
+	await frames(2)
+	check(p.action_dir.z < -0.9, "skill cast uses the held arrow direction")
+	Input.action_release("move_up")
+	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
+	SkillManager.debug_reset_cooldowns()
+	HitstopManager.clear()
+	await frames(2)
+
+	print("FLOW first-tier skills (A/S/D) + hitstop")
 	GameManager.shield = 0
 	var es := room.get_alive_enemies()
 	var target: Enemy = es[0]
@@ -176,33 +204,37 @@ func run_all() -> void:
 	p.debug_set_aim(target.global_position)
 	await game_wait(0.15)
 	cast_count = 0
+	SkillManager.debug_reset_cooldowns()
 	var hp0: float = target.hp
-	p.debug_force_action("attack")
+	p.debug_force_action("skill_1")
 	await frames(3)
-	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_basic_1", "first attack enters basic_1")
+	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_basic_1", "A / skill_1 casts sword_basic_1")
 	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
 	var hp1: float = target.hp
 	check(hp1 < hp0 - 4.0, "basic_1 lands real damage on enemy")
 	check(absf((hp0 - hp1) - 16.0) < 6.0 or absf((hp0 - hp1) - 26.4) < 0.4, "damage matches 16 or crit 26.4")
-	eq(cast_count, 1, "single cast_requested per LMB press")
+	eq(cast_count, 1, "single cast_requested per skill press")
 	check(hitstop_count >= 1 and last_hitstop_priority >= 1, "hit produced merged hitstop request")
 	check(last_hitstop_action_time >= 0.055 and last_hitstop_action_time <= 0.11, "hitstop timing aligns with active frame (got %.3f)" % last_hitstop_action_time)
-	check(p.combo_next_slot == &"basic_2", "combo memory points to basic_2")
+	check(SkillManager.get_cooldown_remaining(&"skill_1") > 0.0, "skill_1 starts its own cooldown")
 	eq(p.fsm.transition_log.size() > 0, true, "state transitions logged")
-	# second & third hits by pressing again
-	p.debug_force_action("attack")
+	# S and D are independent first-tier skills, not an auto-chain.
+	SkillManager.debug_reset_cooldowns()
+	p.debug_set_aim(target.global_position)
+	p.debug_force_action("skill_2")
 	await frames(3)
-	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_basic_2", "chain advances to basic_2")
+	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_basic_2", "S / skill_2 casts sword_basic_2")
 	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
 	check(target.hp < hp1 - 4.0, "basic_2 deals damage")
 	var hp2: float = target.hp
-	p.debug_force_action("attack")
+	SkillManager.debug_reset_cooldowns()
+	p.debug_set_aim(target.global_position)
+	p.debug_force_action("skill_3")
 	await frames(3)
-	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_basic_3", "chain advances to basic_3")
+	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_basic_3", "D / skill_3 casts sword_basic_3")
 	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.5)
 	check(target.hp < hp2 - 6.0, "basic_3 finisher deals bigger damage")
-	eq(cast_count, 3, "three presses → three accepted casts")
-	check(p.combo_next_slot == &"", "combo terminates after basic_3")
+	eq(cast_count, 3, "three keys → three accepted casts")
 	HitstopManager.clear()
 	SkillManager.debug_reset_cooldowns()
 	await real_wait(0.1)
@@ -210,29 +242,34 @@ func run_all() -> void:
 	print("FLOW input buffer + dodge cancel + perfect dodge")
 	cast_count = 0
 	p.debug_set_aim(target.global_position)
-	p.debug_force_action("heavy")
+	p.debug_force_action("skill_4")
 	await frames(3)
-	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_heavy", "heavy starts")
-	# wait until near recovery end then press skill_1: should be buffered, not cast instantly
+	eq(p.action_skill.id if p.action_skill != null else &"", &"sword_heavy", "F / skill_4 heavy starts")
+	# wait until near recovery end then press skill_5: should be buffered, not cast instantly
 	await frames(10)
 	await wait_until(func() -> bool: return p.action_skill != null and p.action_duration - p.action_elapsed <= 0.15, 2.0)
-	p.debug_force_action("skill_1")
+	p.debug_force_action("skill_5")
 	await frames(1)
-	check(p.buffered_slot == &"skill_1" and p.action_skill.id == &"sword_heavy", "skill input buffered during final 0.16s")
+	check(p.buffered_slot == &"skill_5" and p.action_skill.id == &"sword_heavy", "skill input buffered during final 0.16s")
 	eq(cast_count, 1, "buffered input does not double-cast")
-	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.ACTION and p.action_skill != null and p.action_skill.slot == &"skill_1", 1.5)
+	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.ACTION and p.action_skill != null and p.action_skill.slot == &"skill_5", 1.5)
 	check(p.action_skill != null and p.action_skill.id == &"sword_skill_1", "buffered skill casts seamlessly at recovery end")
 	eq(cast_count, 2, "buffered skill still uses single cast entry")
 	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
 	# cooldown persisted after cast
-	check(SkillManager.get_cooldown_remaining(&"skill_1") > 0.0, "Q cooldown starts")
+	check(SkillManager.get_cooldown_remaining(&"skill_5") > 0.0, "G cooldown starts")
 
 	print("FLOW dodge cancel")
+	# Re-centre after the buffered dash so the dodge has room to travel.
+	p.global_position = Vector3.ZERO
+	p.velocity = Vector3.ZERO
+	p.debug_set_aim(Vector3(0.0, 0.0, -4.0))
+	await frames(2)
 	p.dodge_cd_remaining = 0.0
 	SkillManager.debug_reset_cooldowns()
-	p.debug_force_action("skill_3")  # ground cleave: cast 0.36 active .28 recover .38, cancel_from .68
+	p.debug_force_action("skill_7")  # ground cleave: cast 0.36 active .28 recover .38, cancel_from .68
 	await frames(3)
-	check(p.action_skill != null and p.action_skill.id == &"sword_skill_3", "shift skill starts")
+	check(p.action_skill != null and p.action_skill.id == &"sword_skill_3", "Q / skill_7 ground cleave starts")
 	await wait_until(func() -> bool: return p.action_elapsed >= 0.72, 2.0)
 	var pos_before: Vector3 = p.global_position
 	p.debug_force_action("dodge")
@@ -291,10 +328,10 @@ func run_all() -> void:
 	print("FLOW room clear → reward → portal")
 	# cast one skill right before clear to test cooldown persistence across rooms
 	SkillManager.debug_reset_cooldowns()
-	p.debug_force_action("skill_2")
+	p.debug_force_action("skill_6")
 	await frames(3)
-	check(p.action_skill != null and p.action_skill.slot == &"skill_2", "whirlwind starts before clear")
-	var cd_at_cast: float = SkillManager.get_cooldown_remaining(&"skill_2")
+	check(p.action_skill != null and p.action_skill.slot == &"skill_6", "whirlwind starts before clear")
+	var cd_at_cast: float = SkillManager.get_cooldown_remaining(&"skill_6")
 	await frames(20)
 	# kill everything through real Enemy.apply_hit + feedback dispatch
 	var kills_before: int = GameManager.kills
@@ -328,18 +365,18 @@ func run_all() -> void:
 	eq(room.cleared_flag, true, "cleared flag persists")
 	# Menu/character state is preserved
 	await frames(2)
-	check(SkillManager.get_cooldown_remaining(&"skill_2") > 0.0, "cooldowns persist into reward/portal")
+	check(SkillManager.get_cooldown_remaining(&"skill_6") > 0.0, "cooldowns persist into reward/portal")
 	p.global_position = room.PORTAL_POINT + Vector3(0, 0, 1.2)
 	await game_wait(0.15)
 	check(room.is_player_near_portal(), "near-portal prompt flag")
-	var cd_before_portal := SkillManager.get_cooldown_remaining(&"skill_2")
+	var cd_before_portal := SkillManager.get_cooldown_remaining(&"skill_6")
 	p.interact_pressed.emit()
 	await wait_until(func() -> bool: return not main.transitioning and GameManager.room_index == 1, 5.0)
 	eq(GameManager.room_index, 1, "portal advances to room 1")
 	room = main.get("room")
 	eq(room.get_enemies_snapshot().size(), 8, "room 1 spawns eight enemies including heavy")
-	check(SkillManager.get_cooldown_remaining(&"skill_2") > 0.0, "Q cooldown not reset on room change")
-	check(SkillManager.get_cooldown_remaining(&"skill_2") <= cd_before_portal + 0.01, "cooldown never increased at room change")
+	check(SkillManager.get_cooldown_remaining(&"skill_6") > 0.0, "H cooldown not reset on room change")
+	check(SkillManager.get_cooldown_remaining(&"skill_6") <= cd_before_portal + 0.01, "cooldown never increased at room change")
 	check(GameManager.room_index == 1 and GameManager.current_room == room, "current room context updated")
 	check(GameManager.run_state == GameConstants.RunState.RUNNING and not GameManager.input_blocked, "next room live")
 	# previous room freed

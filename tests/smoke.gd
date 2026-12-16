@@ -33,7 +33,7 @@ func _ready() -> void:
 	p.debug_set_aim(e.global_position)
 	await get_tree().create_timer(0.5, false).timeout
 	print("SMOKE before attack enemy hp=", e.hp)
-	p.debug_force_action("attack")
+	p.debug_force_action("skill_1")
 	await get_tree().create_timer(0.12, false).timeout
 	print("SMOKE mid action player=", p.debug_snapshot())
 	await get_tree().create_timer(0.6, false).timeout

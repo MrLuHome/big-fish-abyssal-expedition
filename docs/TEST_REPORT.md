@@ -1,106 +1,122 @@
-# 自动化测试与实机截图复核报告
+# 自动化测试与实机截图复核报告 — 大肥鱼 v1.0.0
 
-- **引擎**：Godot `4.8.stable.official.6b1d9928d`，主渲染器 Forward+（Metal，Apple M4 / macOS 27.3）
+- **引擎**：Godot `4.8.stable.official.6b1d9928d`，Forward+（Metal，Apple M4 / macOS 27.3）
 - **运行日期**：2026-12-16（Asia/Shanghai）
 - **工程**：`/Users/lu/Documents/火柴人ds`
 - **最终全量命令**：`bash tests/run_all.sh`
-- **最终结果**：`SUITE_OK` — core 601 / flow 166 / content 109，共 **876 通过，0 失败**；三个日志中 `SCRIPT ERROR` 与 `^FAIL` 计数均为 0。
-- 原始日志：`tests/artifacts/core.log`、`tests/artifacts/flow.log`、`tests/artifacts/content.log`、`tests/artifacts_run_all.log`
+- **最终结果**：`SUITE_OK` — core **1339** / flow **174** / content **238**，共 **1751 通过，0 失败**；三个日志中 `SCRIPT ERROR` 与 `Parse Error` 均为 0。
+- **原始日志**：`tests/artifacts/core.log`、`tests/artifacts/flow.log`、`tests/artifacts/content.log`、`tests/artifacts_run_all.log`
+- **窗口巡游日志**：`tests/artifacts/final_capture.log`（exit 0，`ultimate impact=true`，`reward=true`）
 
-> 说明：这里的「通过」指代码断言成功。headless 模式不渲染像素；视觉与构图在单独的窗口巡游中检查（§2）。最后一节列出尚未完成的真实验收项。
+> 「通过」指代码断言成功。headless 模式不渲染像素；视觉与构图由独立的 Forward+ 窗口巡游（`tests/final_capture.tscn`）逐张截图检查，见 §2。最后一节列出尚未完成的真实验收项。
 
 ---
 
 ## 1. 自动化套件
 
-### 1.1 `test_core.tscn` — 601 passed / 0 failed
+### 1.1 `test_core.tscn` — 1339 passed / 0 failed
 
 | 分组 | 断言覆盖 |
 |---|---|
-| 数据/资源 | 24 个 SkillData；三职业各 8 个动作（3 普攻段 + 5 HUD 槽）；每个动作有时长、图标、描述、命中窗口、合法等级与伤害；大招 `is_ultimate=true` 且无冷却；8 个行为型 Buff、图标/叠层；4 房间（末房为 Boss）；三档画质表；动作引用的所有 SFX WAV 均存在 |
-| HitStop | 基线恢复；低优先级停顿时长/强度与高优先级请求合并；弱请求不会削弱强 freeze；慢动作与 HitStop 相乘；合并后真实时间到期恢复；大量连续请求后基准倍率仍为 1.0；`clear()` 立即回 1.0 |
-| PostProcess | 4 帧冲击帧逐帧递减并归零；色散/热浪/径向模糊独立到期；清空归零且层隐藏；`impact_frames_mode=off` 时忽略所有请求、`ultimate` 时忽略非大招；色散开关关闭后请求不生效 |
-| 贴花/光源池 | 高/流畅/极致档位上限 48/24/80；满池覆盖最旧且活跃数不超限；切到「流畅」立即隐藏超限贴花；`clear_all` 归零；40 次闪光请求活跃灯 ≤16（后续真实周期归还）；预热后无报错、光源数仍 ≤16 |
-| CameraRig | 重击屏震非零并衰减到接近零；BREAK 轻推 FOV 后回到动态基准；`clear_feedback` 后位置与初始基准偏差 <0.05；`screen_shake=0` 时完全无屏震 |
-| SkillManager | 单次 `try_cast` 只发一次 `cast_requested`；成功时扣 CD；CD 中拒绝且不重复发事件；玩家状态不合法时拒绝且不扣 CD；大招需满充能，释放清零；输入屏蔽（奖励/UI）时 CD 冻结，恢复后继续计时 |
-| 键位 | 键盘与鼠标事件捕获为 binding；把 skill_1 改为 W 后原 W 动作自动换到 Q；标签立即更新；reset 恢复 WASD/Q 等默认；13 个动作都有中文名 |
-| 存档 | 写盘前后 JSON 读回（精华、runs、最佳评级/时间）；用精华购买升级并正确扣费；v1 平面设置迁移到 v2 后原音量值保留；测试结束恢复默认存档 |
+| 数据/资源 | **36 个 SkillData**：三职业各 12 槽（`skill_1..skill_12`）；`tier_name()` 依次为初阶/进阶/高阶/禁式/终式；唯一 id；图标 128px 文件存在；描述/命中窗/合法等级/正伤害；1–3 槽带 `basic` 标签；`skill_12` 为终极、无冷却（充能门控）且至少有一个 `range ≥ 25` 的全屏命中窗；非终极均有正冷却；所有命中/施法 SFX 存在；4 个新技能图标（7–10）已导入并存在 |
+| 内容表 | 13 个 Buff（8 个行为型 + 5 个通用/身法/收益/冷却），每个有文案/图标/叠层；4 房间（末房 Boss）；三档画质表；三职业菜单各列 12 招 12 键 |
+| HitStop | 基线恢复；低/高优先级合并；弱请求不削弱强冻结；慢动作与 HitStop 相乘；真实时间到期恢复；大量请求后基准仍 1.0；`clear()` 立即回 1.0 |
+| PostProcess | 4 帧冲击帧逐帧递减归零；色散/热浪/径向模糊独立到期；清空归零且层隐藏；`impact_frames_mode=off/ultimate` 行为；色散开关；**新增终式 overlay：`request_ultimate_visual` 后 `ult_strength>0.9` 且按时衰减** |
+| 贴花/光源池 | 高/流畅/极致上限 48/24/80；满池覆盖最旧且活跃不超限；切档立即隐藏超限；`clear_all`；40 次闪光请求活跃灯 ≤16；预热后不超限 |
+| CameraRig | 重击屏震非零并衰减；BREAK 轻推 FOV 后回基准；`clear_feedback` 后位置回基准；`screen_shake=0` 无屏震；不再读取鼠标指针 |
+| SkillManager | 单次 `try_cast` 只发一次 `cast_requested`；冷却扣减/拒绝不重复；状态不合法拒绝且不扣 CD；`skill_12` 需满 100 充能，释放清零；输入屏蔽时冷却冻结、恢复继续 |
+| 键位/输入 | 19 个动作；**默认 `move_up/down/left/right = ↑↓←→`**；**A S D F G H Q W E R T Y ↔ skill_1..12**；空格闪避；Enter 交互（F 不再冲突）；Esc 暂停；**所有默认绑定均为键盘（无鼠标默认）**；事件捕获；改绑冲突自动交换（skill_1→F 时 skill_4 得旧 A）；标签即时更新；reset 恢复全部新默认；每个动作有中文标签 |
+| 存档迁移 | v1 平面音量迁移；**v2 → v3：保留 meta/settings，重置为新的 19 项默认键位**；原子写盘、读回、购买升级、扣费 |
 
-### 1.2 `test_flow.tscn` — 166 passed / 0 failed
+### 1.2 `test_flow.tscn` — 174 passed / 0 failed
 
-真实 `main.tscn` + 真实自动加载 + 真实场景树（headless，仍运行全部 GDScript、物理、信号与 UI 控件）。关键断言：
+真实 `main.tscn` + 自动加载 + 场景树/物理/信号/控件（headless，仍运行全部 GDScript 与 UI）关键断言：
 
-1. 启动到主菜单；三职业切换菜单预览 rig（`sword→gun→fist`）；设置/刻印浮层打开/关闭并恢复菜单可见与焦点。
-2. `start_run("sword")`：6 个敌人、HUD 可见、房间 0、状态 RUNNING。
-3. **真实剑士普攻**（冻结敌方 AI 的训练靶，3000 HP 防止提前打死）：按一次左键 `cast_requested` 只发生 1 次；首次为 `sword_basic_1`；命中伤害为 16（或暴击 26.4）；`HitstopManager.hitstop_started` 触发时玩家 `action_elapsed` 在 0.055–0.11s（与 0.075s 命中帧对齐）；连击记忆指向 basic_2 → 再按为 basic_2 → 再按为 basic_3，三次按键对应三次接收；basic_3 伤害更大且连击终止。
-4. **输入缓冲**：在 heavy 收招最后 ≤0.15s 按 Q，确认没有立刻多放一次、`buffered_slot=skill_1`；动作结束后自动接出 `sword_skill_1`，仍只发一次 cast 事件。Q 冷却开始。
-5. **闪避取消**：Shift 震地裂斩收招窗口内按空格→立即进 DODGE，i-frames 生效并有冷却；`AttackResolver._skills` 中该动作 id 被移除；位移约 3.5m，结束后回 IDLE。
-6. **极限闪避**：DODGE 状态下无敌帧内调用 `receive_enemy_hit` → 返回 false、无伤害、`perfect_dodges+1`、慢动作通道 active、`empowered_mult=1.45`、另一技能冷却被缩短（1.5s 级）。未无敌时同伤命中：扣血、进入 HITSTUN、随后恢复。测试期间使用真实 `create_timer` 与物理帧。
-7. **清房**：通过 `Enemy.apply_hit(致命 HitEvent)` + `CombatFeedbackManager.dispatch` 的真实伤害/死亡结算击杀剩余敌人；`kills` 恰好增加存活数（不重复计数）；清房只置位一次；RUNNING → REWARD；获得护盾；奖励面板可见且 3 张卡；`input_blocked=true`。
-8. 选第一张刻印 → 该 Buff 叠层 +1、REWARD → RUNNING、输入解锁、传送门激活；此前手动施放的 Q 冷却仍保留（reward 期间暂停计时）。把玩家放到传送门旁 → `near_portal` 置位；发出 `interact_pressed` → 转场到房间 1；8 个敌人（含 heavy）、冷却仍未重置且不增加。
-9. 用同样合成击杀/奖励/传送流程推进到房间 2（精英）与房间 3（Boss）；每房房间索引和敌人清空标志正确。
-10. **Boss**：入场后第 1 阶段；把血打到 60% → 进入阶段切换、`_phase_invulnerable`、`_phase_transitioning`、HitEvent 被升级为 BREAK 且 `impact_frames≥4`、`state=STAGGER`、有后续序列；无敌期间再打不扣血且 `apply_hit=false`；等待后进入阶段 2、韧性回满、可再受伤；把血打到 30% → 阶段 3。对 6 类攻击逐一 `boss._begin_attack(kind)`：都生成 Telegraph/延迟区/追踪弹/待发序列；`cancel_owner(boss)` 后全部可见预警为 0（包括独立远程方向预警与已排队序列）。
-11. **Boss 死亡**：致命命中；立即 `is_alive=false`、再打被拒绝；`room.cleared` 信号**恰好 1 次**；约 2s 演出后进入 `result`；`victory=true`、评级 ∈ {S,A,B,C}、击杀数 ≥20、职业正确；`SaveManager` runs/wins 各 +1、essence>0、best_time>0；Engine.time_scale=1、HitStop 非 active、后处理不可见。
-12. 返回主菜单：当前 flow=menu、HUD 隐藏、player/room 为空、新菜单预览 rig 存在、run_state=MENU、input_blocked=false、菜单精华标签与存档一致、无后处理残留。
-13. **暂停 / 设置 / 重开**：开局 fist；暂停后 tree.paused=true、暂停菜单可见、输入阻塞、time_scale=1；手动设置的 2.0s 冷却在 0.25s 真实时间内完全不变；打开设置（暂停菜单隐藏、仍暂停）→ 关闭 → 回暂停；恢复后冷却继续减少。暂停中调用 `_retry_same_class` → 1s 过渡后新一局：flow=run、未暂停、职业仍为 fist、房间 0、旧 Player 已被释放、新 Player 有效、满血、HUD 可见、time_scale=1。暂停→放弃本局 → 进入失败结算。
+1. 启动到主菜单；三职业切换菜单预览 `FishRig`（`sword→gun→fist`）；设置/刻印浮层打开/关闭并恢复菜单可见与焦点。
+2. `start_run("sword")`：6 敌人、HUD 可见、房间 0、RUNNING。
+3. **键盘方向 = 朝向**：逐个按 `move_left/up/right/down`，`aim_dir` 与 `get_facing_dir()` 在 3 个物理帧内对齐；**按住 ↑ 时按 skill_1，`action_dir.z < -0.9`**——没有鼠标，技能方向完全来自方向键。
+4. **初阶三式是三个独立技能**：A/S/D 分别执行 `sword_basic_1/2/3`；各自单次 `cast_requested`、各自进入冷却；真实命中伤害为 16/26.4、19、35 档；HitStop 触发时 `action_elapsed` 在 0.055–0.11s，与 0.075s 命中帧对齐。
+5. **输入缓冲**：F 重击收招最后 ≤0.15s 按 G（skill_5），不立刻重复施放、`buffered_slot=skill_5`；动作结束后无缝接出 `sword_skill_1`，仍只发一次 cast；G 冷却开始。
+6. **闪避取消**：Q 震地裂斩收招窗口内按空格 → 立即 DODGE、无敌帧生效、有冷却；AttackResolver 中该技能待判被移除；3.5m 位移后回 IDLE。
+7. **极限闪避**：DODGE 无敌帧内接收敌方 HitEvent → 不扣血、`perfect_dodges+1`、慢动作通道 active、`empowered_mult=1.45`、其他技能冷却缩短；随后真实受伤 → 扣血、HITSTUN、恢复。
+8. **清房**：真实 `Enemy.apply_hit + CombatFeedbackManager.dispatch` 击杀；`kills` 不重复计数；清房只置位一次；RUNNING→REWARD；护盾增加；3 张奖励卡；`input_blocked=true`。
+9. 选卡 → buff 叠层、REWARD→RUNNING、输入解锁、传送门激活；此前技能冷却保留；靠近传送门 `near_portal` 置位；`interact_pressed` → 房间 1（8 敌含 heavy），冷却不重置、不增加。
+10. 依次推进房间 2（精英）、房间 3（Boss）；每房索引/清房标志正确。
+11. **Boss**：阶段 1；60% → 转阶段（无敌、HitEvent 升级 BREAK、`impact_frames≥4`、STAGGER、后续序列）；无敌期再打被拒且不扣血；等后进入阶段 2、韧性回满；30% → 阶段 3。6 类攻击逐一 `_begin_attack`：均生成 Telegraph/延迟区/追踪弹/待发序列；`cancel_owner(boss)` 后可见预警清零。
+12. **Boss 死亡**：立即 `is_alive=false`、再打被拒；`room.cleared` 恰好 1 次；约 2s 演出后进入 result；victory=true、评级合法、击杀≥20、职业正确；runs/wins +1、essence>0、best_time>0、最佳评级写入；`Engine.time_scale=1`、HitStop 非 active、后处理不可见。
+13. 返回主菜单：flow=menu、HUD 隐藏、player/room 清空、新菜单预览 rig 存在、run_state=MENU、input_blocked=false、菜单精华与存档一致、无后处理残留。
+14. **暂停 / 设置 / 重开**：fist 开局；暂停冻结（2.0s 冷却 0.25s 真实时间内不变）；设置往返；恢复后冷却继续；暂停中重开同职业 → 旧 Player 释放、新 Player 满血、冷却重置；暂停/放弃 → 失败结算。
 
-### 1.3 `test_content.tscn` — 109 passed / 0 failed
+### 1.3 `test_content.tscn` — 238 passed / 0 failed
 
-- 对 `sword` / `gun` / `fist` 各开局，在同一个高血量训练靶上逐个尝试 **heavy / skill_1 / skill_2 / skill_3 / ultimate**：
-  - 每个技能经 `debug_force_action(slot)` → `SkillManager.try_cast` 单入口；`_cast_log` 恰好 +1；进入 ACTION 且 `action_skill.id` 等于期望 SkillData；非大招冷却 >0；大招消耗充能到 0；动作结束回到非 ACTION；等待延迟部分后训练靶 HP 实际下降（确认技能路径与判定真的工作，非仅起手动画）。
-- **行为刻印实测**：
-  - 锋刃共鸣：挂 1 层；连续三次普攻，第三次命中后 `CombatFeedbackManager.hit_resolved` 出现 `attack_type=buff_blade_wave` 的附加命中。
-  - 破甲冲击：右键重击命中后训练靶 `_vuln_remaining>0` 且 `get_damage_taken_mult()>1`。
-  - 震荡余波：重击命中后 `AttackResolver._delayed_areas` 中出现 `fx=shock_after` 的延迟区域。
-  - 深渊汲取 + 冷却回流：把生命设为 40 后击杀敌人 → 生命 ≥45；两个主动技能同时在 4s 冷却时击杀 → 至少一个减少约 2s（测试按差值 ≥0.8 断言，考虑其他冷却自然流逝）。
-  - 余烬回响 + 连锁弹射（枪手）：高爆集束爆炸后 `burn_zones>0`；火箭重炮技能命中后 `hit_resolved` 中出现 `attack_type=gun_bounce` 的弹射命中。
-  - 闪避反击在 `test_flow` 中验证（极限闪避后下一击 +45% 强化与冷却缩减）。
-- 所有 18 个核心主动技能在三职业的实机测试都成功启动、刷新正确冷却/充能并造成伤害；测试中未见脚本错误。
+- 三职业每职业 12 槽（36 个）逐一走 `debug_force_action → SkillManager.try_cast → cast_requested → Player._on_cast_requested → AttackResolver`（同一真实入口）：
+  - 只发 1 次 cast；进入 ACTION；执行正确 `skill.id`；非终式扣冷却；终式清零充能；动作结束回中立；对高血量训练靶造成真实伤害（动态等待由最后命中时刻 + delay 推导，最长 2.4s）。
+- **全屏终式专项**：把两个敌人分别移到 `(-10.5,-6.5)` 与 `(10.5,6.5)` 两个对角，鱼在原点且面向正前——按 Y 后两者都掉血 >10；证明全屏不依赖面朝方向。每职业各测一次。
+- **8 个行为刻印实测**：
+  - 锋刃共鸣：A/S/D 三轮初阶命中，第三次 `hit_resolved` 出现 `attack_type=buff_blade_wave`；
+  - 破甲冲击 + 震荡余波：F 重击命中后目标 `_vuln_remaining>0`、`get_damage_taken_mult()>1`，并出现 `fx=shock_after` 的延迟区域；
+  - 深渊汲取 + 冷却回流：击杀回血、随机削减冷却中的主动技能；
+  - 余烬回响：gun skill_6 爆炸后 `burn_zones>0`；
+  - 连锁弹射：gun skill_7 命中后出现 `attack_type=gun_bounce` 的弹射命中。
+- 训练靶旁的其他敌人也设为高血量且冻结 AI，避免新的全屏终式在测试中提前清房导致套件中断。
+
+### 1.4 可重复运行
+
+```bash
+cd /Users/lu/Documents/火柴人ds
+bash tests/run_all.sh     # 隔离 HOME：.runtime_home_core / _flow / _content
+```
+
+三个场景使用各自的 `HOME`，不会污染真实存档；`tests/screens` 为忽略的截图输出目录，`tests/artifacts/*.log` 与 `tests/artifacts_run_all.log` 留档。测试里 `Main` 的交互全部可由真实按键触发，仅用 `debug_force_action` / `debug_set_aim` 直接进入同一施法与转向入口。
 
 ---
 
-## 2. 窗口实测（Forward+ / 1600×900 渲染分辨率）
+## 2. 窗口巡游与截图复核（Forward+，1600×900，高画质）
 
-运行在真实 Metal 窗口、非 headless。输出目录 `tests/screens/`（测试产物，git 忽略），精选副本 `docs/screenshots/`。
+`tests/final_capture.tscn`（`HOME="$PWD/.runtime_home_capture" Godot --path . res://tests/final_capture.tscn`，exit 0）实际跑完：
+主菜单（三职业大肥鱼）→ 深渊刻印 → 设置 → 开局 → 待机 → 潮刃命中 → 裂空上挑 → 旋风剑舞 → 霜轮乱舞 → 千刃潮生 → 万剑归宗（全屏 overlay 与 4 帧冲击帧）→ 暂停 → 清房三选一 → 传送门 → Boss → 结算；共 18 张 `new_*.png`，全部精选在 `docs/screenshots/`。
 
-| 脚本 | 观察点 | 结果 |
+**截图能确认的事实（仅限本机此分辨率/画质）**
+- 三职业大肥鱼都在暗色玄武岩场景中清晰可见，穿搭可一眼区分：剑客 = 船长帽/冰蓝飘带/霜刃长剑；枪手 = 飞行帽/护目镜/琥珀围巾/双鳍星环炮；拳手 = 赤焰头带/重拳套/冠军腰带。
+- 主菜单 12 格技能按「初阶 → 终式」四行三列排布，键帽 `A S D / F G H / Q W E R T Y` 与 HUD 一致；HUD 12 槽 + 独立闪避槽、初阶/进阶/高阶/禁式/终式标头、冷却数字、Y 槽充能百分比（0% / 22% / 35% / 47% / 58% 等）全部正常。
+- 战斗：鱼形残影（闪避/冲刺）不再出现旧火柴人；方向键朝向切换正常；F 重击的冲击环/伤害数字；H 旋风剑舞的 7 段刀环与冷却遮罩；W 霜轮乱舞、R 千刃潮生「禁式」横幅/剑雨；Y 全屏终式的全屏能量纹样 + 全屏光柱/剑雨，以及真实触发的 4 帧黑白冲击帧（轮询 `impact` uniform 命中）。
+- **修复记录（截图驱动）**：
+  1. 初版菜单预览的大肥鱼过大、压到标题和技能面板 → 缩放至 0.80、调整预览锚点；并收紧武器与披风占用后确认完整可读。
+  2. 初版 `cape` 是一整块平面，在顶视角下遮住鱼背与尾巴 → 改成两条分开的窄披风飘带，尾巴与背鳍露出。
+  3. 初版终式 overlay + 天降光柱叠加过曝 → 降低 overlay 强度、光柱数量/宽度与丝带宽度，保留全屏能量纹样和可读的大肥鱼/敌人。
+  4. **发现并修复旧版遗留的「发光方块」**：Godot Decal 的 emission 读取 RGB 而不看 alpha，导致所有贴花在命中/重击时显示为亮方块。已将 6 张 `decal_*.png` 改为预乘 alpha，并更新 `generate_vfx_textures.py`；重拍确认冲击环周围不再有方块。
+- 日志：`final_capture.log` 无 `SCRIPT ERROR` / `SHADER ERROR` / `ERROR`。轮询 `impact` 得到 `ultimate impact=true`，奖励面板成功弹出并捕获。
+- **无法由截图证明**：其他 GPU/驱动、其他分辨率、Medium/Ultra 画质表现、主观手感与长时稳定性。
+
+---
+
+## 3. 对照本次用户要求
+
+| 本轮要求 | 实现与证据 | 状态 |
 |---|---|---|
-| `tests/visual_capture.tscn` | 三职业菜单预览；开局；对训练靶普攻命中；重击；旋风剑舞中段；瞬影突进；万剑归宗；三选一；传送门；结算 | 13 张 `final_*.png`；无 SCRIPT ERROR；基础普攻命中两张伤害数字 16；旋风屏幕显示冷却 7.1s 遮罩与 50% 充能；菜单/结算无 HUD 残留；首轮截图发现的顶栏后残余形状定位为「先展示合成结算再开局」的测试顺序效应，调整巡游顺序后消失（正常玩家路径不复现） |
-| `tests/impact_probe.tscn` | 万剑归宗终结时的全屏冲击帧 | 轮询后处理后处理 uniform `impact>0.5` 的同一帧冻结截图，确认黑白强对比画面：场景/地面压黑、巨剑爆心与余烬纯白、玩家剪影在爆心可辨；HUD 因位于后处理 CanvasLayer 之上保持清晰。根据截图亮度分布（该时刻中位亮度 0.25、90 分位 0.88）将冲击帧阈值从 0.18–0.52 调为 0.93–1.08，避免整屏白爆；同时降低巨剑光束发射宽度/爆炸半径 |
-| `tests/ui_tour2.tscn` | 设置、刻印、奖励面板、传送门提示、暂停、暂停中设置、结算布局 | 文本与卡片均清晰无截断；奖励三卡、词条描述与按键图标正常；暂停统计与操作速查正常 |
-| `tests/ui_boss.tscn` | Boss 阶段 1 入场与血条 | 初次截图发现 Boss 上半身被顶栏裁切；为 Boss 房设置 `follow_offset(0,11.3,8.4)`、FOV 55、`focus_bias(0,0.15,-2.15)` 后完整可见（角冠、披风、巨刃、核心），普通房保持较近的 50° 构图与鼠标前瞻 |
-| `tests/visual_tour.tscn` / `visual_tour2.tscn` | 初始 3D/HUD 迭代反馈：xray 轮廓过曝、Bloom 强度、角色比例、菱形贴花/预警亮度 | 迭代修复：xray 由不透明反向壳改为深度感知 halo（避免覆盖角色主体）；Bloom 从 1.08 阈值/0.92 强度降到 1.18/0.62；丝带/光暴/点光统一降 HDR 系数；h 角色胶囊变细 25%、调整边缘光；HUD 置于后处理层之上保持清晰；Boss 房间重新取景；预警填充/边透明降低并缩窄远程预警线 |
-
-**视觉结论（在本机、本截图中）**：角色为深色主体 + 职业色边缘光；敌人（紫游魂、橙咒者、红重甲、紫精英、红黑巨领主）可区分；三段普攻为清晰双弧丝带 + 实际命中火花/伤害数字/受击闪白；7 段旋风刀环与冷却 UI 正常；Boss 房层次清楚；无整屏糊白（除刻意的大招爆发瞬间），黑白冲击帧真正渲染为高反差画面。不能据此推断其他 GPU/驱动表现。
-
----
-
-## 3. 规范 §17.3「必须进行的实机测试」对照
-
-| §17.3 项目 | 当前证据 | 状态 |
-|---|---|---|
-| 对单个敌人连续用轻击、重击、大招 | content 三职业逐技能对单个高血量靶实测命中；flow 普攻三连+重击；visual_capture 截图 | ✅ 自动+截图 |
-| 同时攻击多个敌人 | visual_capture 普攻两敌同时 -16；content 多弹道/范围技；flow 清房 | 🟡 截图与伤害有多目标证据，未对每个 AoE 单独做多目标断言 |
-| 多段技能连续命中同一目标 | content 的旋风/滑铲/轰炸等对单靶多次命中；代码按窗口 `_hit_ids` 去重；core 未单独输出逐跳伤害次数 | 🟡 间接验证；建议补逐窗口伤害计数日志 |
-| 玩家被攻击时释放技能 | 实现部分：额外有霸体的技能（heavy/Q/Shift/冲拳/大招）吃伤不硬直，普通技能被打断；flow 只自动测了非闪避受伤硬直 | 🟡 未逐技能自动断言；请按清单 C2/C6 手测 |
-| 玩家在闪避、硬直、死亡状态尝试释放技能 | SkillManager 在 validate_cast 处仅允许 IDLE/MOVE；flow 覆盖闪避启动与硬直进入/恢复；死亡路径到失败结算；未显式在死亡期间按技能断言 | 🟡 门控逻辑在，建议补自动断言 |
-| 多个 HitStop 请求同时发生 | core 多种组合+30 连请求；flow 真实连击触发 signal 计数 | ✅ |
-| 连续释放多个大型特效 | content 三职业技能依次施放；visual_capture 依次 heavy→E→Q→R；未做长时间「连发」压力 | 🟡 |
-| Boss 进入阶段切换时玩家正在施法 | Boss `_start_phase_transition` 取消 Boss 待判并设无敌；玩家技能可在转换期间继续命中后可能被无敌拒绝。未专门断言 | 🟡 请按清单 C7 手测 |
-| 暂停、恢复、切房、退出时倍率/后处理/镜头归零 | flow 捕获 time_scale、HitStop、PostProcess 在结算/恢复后的归零；Camera 归零在 core 单独断言；切房后清池（core/flow） | ✅（退出=回菜单/放弃路径；强杀进程未测） |
-| 冷启动首次每大招/冲击帧 Shader 编译卡顿 | `warm_up_shaders()` 启动黑幕内同管线同材质实例触发；本机窗口巡游无明显卡顿但**无 GPU 帧时间量测** | 🟡 未认证 0 卡顿 |
-| Medium 与 Ultra 分别检查预警/命中/光源/轮廓 | 档位逻辑、池上限、参数切换自动测试；截图仅在「高」+1600×900；未在 Medium/Ultra 逐项视觉过 | 🟡 |
+| 人物模型换成 DeepSeek 大肥鱼 | `scripts/player/fish_rig.gd`（程序化 3D 大肥鱼，约 2m 长，蓝身/奶白肚/大眼/鲸尾/背鳍/胸鳍/气泡）；旧 `stick_rig.gd` 已删除；`VFXPoolManager` 残影池改为鱼形剪影；菜单/战斗截图复核 | ✅ |
+| 不同角色大肥鱼穿搭不同 | 剑客船长帽+披风飘带+霜刃；枪手飞行帽+护目镜+围巾+双星环炮；拳手赤焰头带+重拳套+冠军腰带；菜单与战斗可辨 | ✅ |
+| 不需要鼠标，键盘方向即朝向 | `Player._face_move_input/_update_aim`；`CameraRig` 不再读鼠标位置；flow 测试 4 方向 + 按住方向施法方向断言；全流程可纯键盘 | ✅ |
+| 方向键移动 | `move_up/down/left/right = ↑↓←→`；8 向归一移动与加减速保留 | ✅ |
+| asdfghqwerty 12 个技能键 | 默认 `skill_1..12` = A S D F G H Q W E R T Y；19 动作全可重映射；HUD/菜单/暂停/设置动态显示当前绑定 | ✅ |
+| 空格闪避保留 | Space 闪避，3.5m / 0.29s / 0.19s 无敌帧 / 1.45s CD；保留闪避取消与极限闪避 | ✅ |
+| 技能 12 个；越后面越华丽 | 36 条 SkillData（3×12）；初阶/进阶/高阶/禁式/终式；8–11 为新增技能与专属新特效/12 个新图标；12 槽全量实测 | ✅ |
+| 大招全屏 | `skill_12` 三职业技能均为 `range 30` 全战场命中 + 专属终式全屏 overlay + 天降光柱/爆炸/剑雨 + 4 帧冲击帧；测试证明同时命中两个对角远点 | ✅ |
+| 设计并修改 | `GameConstants`/菜单/设计文档已改为「大肥鱼：深渊远征」；`README` 有设计说明与 12 招式表；`PLAYTEST_CHECKLIST` 更新 | ✅ |
 
 ---
 
-## 4. 未完成 / 不应被自动化结果掩盖的事项
+## 3.1 未完成 / 不应被自动化结果掩盖的事项
 
-1. **真人试玩（§17.4）**：本次只有开发代理的自动断言与截图审查；没有第三方玩家评分、没有盲测、没有真实手感长期测试。请使用 `docs/PLAYTEST_CHECKLIST.md`。
-2. **原生三平台构建**：本机 Godot 4.8 导出模板目录为空，没有生成 macOS/Windows/Linux 可执行包，也无签名/公证。
-3. **性能与 PSO 微秒数据**：未进行跨硬件矩阵、时限≥10min 的可重复帧时间采集；未验证极端「满编敌人数 + 大招连发」帧率门槛。
-4. **GPU 真实地面碰撞**：弹地碎石/弹壳为确定性 CPU 物理池 + GPU 粒子编排（见 README §7），与文档字面「GPUParticles3D 碰撞」存在实现取舍。
-5. **X-Ray 穿实体遮挡**：当前为深度感知描边，不穿完全不透明几何；体积光、粒子、光束、贴花前可读。
-6. **多目标/逐技能打断/死亡状态施法等**：如 §3 标记 🟡 的行，建议补充自动断言或按清单手动覆盖。
-7. **神枪手 / 格斗家的专项视觉截图**：三职业技能执行与伤害已在 headless content 全量验证；窗口截图巡游主要记录了剑士的技能表现与三职业菜单预览，尚未为另外两职业逐技能截图存证（可复用 `visual_capture` 的冻结截图方法扩展）。
+1. **真人试玩（原规范 §17.4）**：只有开发代理的自动断言与截图审查；没有第三方玩家评分、盲测、真实手感长期测试。请使用 `docs/PLAYTEST_CHECKLIST.md`。
+2. **原生三平台构建**：本机 Godot 4.8 导出模板目录为空，没有 macOS/Windows/Linux 可执行包，也无签名/公证。
+3. **性能与 PSO 微秒数据**：未做跨硬件矩阵、≥10min 可重复帧时间采集；未验证「满编敌人 + 终式 Y 连发」在目标 PC 上的帧率。启动黑幕内 `warm_up_shaders()` 已加入终式 overlay 预热，但不等于 0 卡顿认证。
+4. **GPU 真实地面碰撞**：弹地碎石/弹壳仍为确定性 CPU 物理池（56 实例）+ GPU 粒子视觉层；没有 `GPUParticlesCollisionSDF` 地面碰撞。
+5. **X-Ray 穿实体遮挡**：当前为深度感知描边/边缘光；可透过粒子、光束、贴花保持轮廓，但不穿完全不透明几何/墙（战斗场无大块遮挡）。
+6. **多目标/逐技能打断/死亡状态施法**：逐技能全量命中已测；多目标只对全屏终式做了明确双目标断言，其他 AoE 未逐技能做多目标断言；玩家施法中被打断未逐技能自动断言，按清单手测。
+7. **其他职业专项视觉截图**：窗口截图主要走剑士流程 + 三职业菜单预览；枪手/拳手 36 技能执行与伤害在 headless content 全量验证，其专属 8–11 技能特效未逐张存证。
+8. **手柄**：默认映射扩展到 12 技能；无手柄改键 UI、死区设置。
+9. **平衡曲线**：12 技能/职业、冷却与伤害按现有敌人血量做过静态调整并通过命中/伤害断言；未做真人难度曲线与多轮调参。R/T/Y 在怪物密集时可能偏强。
+10. **旧版内容 id**：`SkillData.id` 仍保留 `sword_basic_1` / `sword_skill_1` 等稳定标识，槽位已重排为 `skill_1..skill_12`；UI 均为新名/新键。v2→v3 会重置键位，旧游戏名存档目录首次启动会被搬迁。
 
-> 本报告的立场：自动化通过说明系统可以运行且关键规则未被破坏，不等于「好玩」或「在目标 PC 上一定 60–144 FPS」。后者需要按清单真实试玩、录帧和采集硬件数据。
+> 立场：自动化通过说明系统跑得通、关键规则未被破坏，不等于「好玩」或「在目标 PC 上一定 60–144 FPS」。后者需要按清单真实试玩、录帧和采集硬件数据。

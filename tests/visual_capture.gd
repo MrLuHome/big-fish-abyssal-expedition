@@ -74,7 +74,7 @@ func _ready() -> void:
 	await shot("final_combat")
 	# basic hit freeze
 	var before: float = dummy.hp
-	p.debug_force_action("attack")
+	p.debug_force_action("skill_1")
 	await frames(3)
 	await wait_until(func() -> bool: return dummy.hp < before, 1.0)
 	await get_tree().process_frame
@@ -86,7 +86,7 @@ func _ready() -> void:
 	SkillManager.debug_reset_cooldowns()
 	before = dummy.hp
 	p.debug_set_aim(dummy.global_position)
-	p.debug_force_action("heavy")
+	p.debug_force_action("skill_4")
 	await frames(3)
 	await wait_until(func() -> bool: return dummy.hp < before, 1.5)
 	await wait(0.035)
@@ -96,7 +96,7 @@ func _ready() -> void:
 	await real_wait(0.25)
 	# whirlwind: capture mid-spin
 	SkillManager.debug_reset_cooldowns()
-	p.debug_force_action("skill_2")
+	p.debug_force_action("skill_6")
 	await frames(3)
 	await wait_until(func() -> bool: return p.action_elapsed >= 0.42, 1.5)
 	await freeze_shot("final_whirlwind")
@@ -108,7 +108,7 @@ func _ready() -> void:
 	p.global_position = dummy.global_position + Vector3(0, 0, 2.0)
 	p.debug_set_aim(dummy.global_position)
 	await frames(4)
-	p.debug_force_action("skill_1")
+	p.debug_force_action("skill_5")
 	await frames(3)
 	await wait_until(func() -> bool: return p.action_elapsed >= 0.26, 1.0)
 	await freeze_shot("final_dash")
@@ -122,7 +122,7 @@ func _ready() -> void:
 	p.dodge_cd_remaining = 0.0
 	p.debug_set_aim(dummy.global_position)
 	await frames(3)
-	p.debug_force_action("ultimate")
+	p.debug_force_action("skill_12")
 	# Wait for the shader uniform itself (not just the request state) so the
 	# freeze-frame captures the true black/white posterized effect on screen.
 	var got_impact: bool = await wait_until(func() -> bool:

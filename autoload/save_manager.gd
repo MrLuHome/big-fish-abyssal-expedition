@@ -7,7 +7,7 @@ signal bindings_changed
 signal meta_changed
 
 const SAVE_PATH := "user://abyss_expedition_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const UPGRADE_ORDER: Array[String] = ["vitality", "might", "fortitude"]
 const UPGRADES: Dictionary = {
 	"vitality": {"name": "生命刻印", "description": "最大生命 +12 / 级", "base_cost": 40, "step": 25, "max": 5},
@@ -23,8 +23,31 @@ var _meta_defaults: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_init_defaults()
+	_migrate_legacy_save_location()
 	load_data()
 	InputSetup.setup_all(data["settings"]["bindings"])
+
+
+func _migrate_legacy_save_location() -> void:
+	## The game was renamed from 《火柴人：深渊远征》 to 《大肥鱼：深渊远征》, which
+	## changes Godot's default user:// directory. Carry the previous save over
+	## once (progress preserved, action bindings are migrated by _migrate()).
+	if FileAccess.file_exists(SAVE_PATH):
+		return
+	var user_dir := OS.get_user_data_dir()
+	var old_dir := user_dir.get_base_dir().path_join("火柴人：深渊远征")
+	if old_dir == user_dir:
+		return
+	var old_path := old_dir.path_join("abyss_expedition_save.json")
+	if not FileAccess.file_exists(old_path):
+		return
+	var text := FileAccess.get_file_as_string(old_path)
+	if text.is_empty():
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(text)
+		f.close()
 
 
 func _init_defaults() -> void:
@@ -82,6 +105,9 @@ func load_data() -> void:
 
 func _migrate(raw: Dictionary) -> Dictionary:
 	# v1 stored flat audio keys and had no bindings block. Keep it lossless.
+	# v2 → v3 replaces the old mouse/WASD/QER scheme with the 12-skill keyboard
+	# scheme, so old action bindings are intentionally reset while meta
+	# progression and settings are preserved.
 	var migrated := raw.duplicate(true)
 	var version := int(migrated.get("version", 1))
 	if version < 2:
@@ -93,6 +119,13 @@ func _migrate(raw: Dictionary) -> Dictionary:
 				settings[legacy_key] = migrated[legacy_key]
 		if not migrated.has("meta"):
 			migrated["meta"] = {}
+		migrated["version"] = 2
+		version = 2
+	if version < 3:
+		if not migrated.has("settings"):
+			migrated["settings"] = {}
+		var settings: Dictionary = migrated["settings"]
+		settings["bindings"] = InputSetup.default_bindings()
 		migrated["version"] = SAVE_VERSION
 	return migrated
 

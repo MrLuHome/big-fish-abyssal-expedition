@@ -99,15 +99,12 @@ func _update_lookahead(delta: float, player_pos: Vector3) -> void:
 	if not lookahead_enabled:
 		_lookahead = _lookahead.lerp(Vector3.ZERO, 1.0 - exp(-8.0 * delta))
 		return
-	var aim_point := get_pointer_ground_point()
 	var offset := Vector3.ZERO
-	if aim_point != Vector3.INF:
-		var away := aim_point - player_pos
-		away.y = 0.0
-		offset = away.limit_length(MAX_LOOKAHEAD) * 0.85
-	elif target_node.has_method("get_aim_point"):
+	# Keyboard-only: the camera leads gently along the fish's facing direction.
+	# No mouse/cursor position is read anywhere in the gameplay camera.
+	if target_node.has_method("get_aim_point"):
 		var aimp: Vector3 = target_node.get_aim_point()
-		offset = (aimp - player_pos).limit_length(MAX_LOOKAHEAD) * 0.4
+		offset = (aimp - player_pos).limit_length(MAX_LOOKAHEAD) * 0.55
 	var k := 1.0 - exp(-3.6 * delta)
 	_lookahead = _lookahead.lerp(offset, k)
 
@@ -182,25 +179,6 @@ func clear_feedback() -> void:
 	if camera != null:
 		camera.fov = base_fov
 	_snap()
-
-
-func get_pointer_ground_point() -> Vector3:
-	## Cursor aim: cast a ray from the camera through the mouse pointer and
-	## intersect the gameplay XZ plane at waist height (y = 0).
-	if camera == null or not is_inside_tree():
-		return Vector3.INF
-	var mouse := get_viewport().get_mouse_position()
-	var origin := camera.project_ray_origin(mouse)
-	var normal := camera.project_ray_normal(mouse)
-	if absf(normal.y) < 0.0001:
-		return Vector3.INF
-	var t := -origin.y / normal.y
-	if t <= 0.0:
-		return Vector3.INF
-	var p := origin + normal * t
-	if absf(p.x) > 55.0 or absf(p.z) > 55.0:
-		return Vector3.INF
-	return p
 
 
 func debug_state() -> Dictionary:

@@ -1,7 +1,8 @@
 extends Node
-## Every playable class: all six core actions must start through the single cast
+## Every playable class: all twelve skills must start through the single cast
 ## entry, produce real damage on a training dummy, use cooldown/charge rules and
-## return to neutral. Also covers several Roguelite behaviour hooks.
+## return to neutral. Also covers the full-screen terminal hitting opposite
+## corners and several Roguelite behaviour hooks.
 
 var main: Node
 var passed := 0
@@ -76,11 +77,11 @@ func _pick_dummy(room: Room, p: Player, offset_z: float = 2.1):
 		if e.global_position.distance_to(p.global_position) < dummy.global_position.distance_to(p.global_position):
 			dummy = e
 	for e in es:
-		if e != dummy:
-			e.set_physics_process(false)
-	dummy.set_physics_process(false)
-	dummy.max_hp = 99999.0
-	dummy.hp = 99999.0
+		e.set_physics_process(false)
+		# Full-screen terminal skills hit the whole arena; keep every bystander
+		# alive so testing them never clears the room mid-suite.
+		e.max_hp = 99999.0
+		e.hp = 99999.0
 	p.global_position = dummy.global_position + Vector3(0.0, 0.0, offset_z)
 	p.velocity = Vector3.ZERO
 	p.debug_set_aim(dummy.global_position)
@@ -103,7 +104,7 @@ func test_classes() -> void:
 		for slot in skills:
 			var skill: SkillData = SkillManager.get_skill(slot)
 			SkillManager.debug_reset_cooldowns()
-			if slot == &"ultimate":
+			if slot == &"skill_12":
 				SkillManager.debug_fill_ultimate()
 			HitstopManager.clear()
 			p.dodge_cd_remaining = 0.0
@@ -113,25 +114,53 @@ func test_classes() -> void:
 			await frames(3)
 			_cast_log.clear()
 			var hp0: float = dummy.hp
-			p.debug_force_action("attack" if slot == &"basic_1" else String(slot))
+			p.debug_force_action(String(slot))
 			await frames(3)
 			eq(_cast_log.size(), 1, "%s %s single cast log" % [cid, slot])
 			check(p.fsm.state == GameConstants.PlayerState.ACTION, "%s %s enters ACTION" % [cid, slot])
 			eq(p.action_skill.id if p.action_skill != null else &"", skill.id, "%s %s correct skill executes" % [cid, slot])
-			if slot == &"ultimate":
+			if slot == &"skill_12":
 				check(SkillManager.ult_charge < 1.0, cid + " ultimate consumes charge")
 				eq(skill.cooldown, 0.0, cid + " ultimate is charge-gated")
 			else:
 				check(SkillManager.get_cooldown_remaining(slot) > 0.0, "%s %s cooldown starts" % [cid, slot])
 			var finished := await wait_until(func() -> bool: return p.fsm.state != GameConstants.PlayerState.ACTION, skill.total_time() + 3.0)
 			check(finished, "%s %s returns to neutral" % [cid, slot])
-			# allow delayed portions (rift, cluster, ult final, sword rain) time to resolve
-			var extra := 0.9 if slot != &"ultimate" else 1.4
+			# Allow delayed portions to resolve: derive the wait from the last
+			# scheduled hit so long terminal skills are not under-waited.
+			var last_hit_time := skill.total_time()
+			for h in skill.hits:
+				last_hit_time = maxf(last_hit_time, float(h.get("time", 0.0)) + float(h.get("delay", 0.0)))
+			var extra := clampf(last_hit_time - skill.total_time() + 0.5, 0.9, 2.4)
 			await real_wait(extra)
 			check(dummy.hp < hp0 - 1.0, "%s %s deals real damage (%.0f lost)" % [cid, slot, hp0 - dummy.hp])
 			HitstopManager.clear()
 			SkillManager.debug_reset_cooldowns()
 			await real_wait(0.12)
+		# Full-screen proof: the Y terminal must hit enemies at opposite corners
+		# no matter where the fish faces.
+		var arena_targets := room.get_alive_enemies()
+		if arena_targets.size() >= 2:
+			var corner_a: Enemy = arena_targets[0]
+			var corner_b: Enemy = arena_targets[1]
+			corner_a.global_position = Vector3(-10.5, 0.0, -6.5)
+			corner_b.global_position = Vector3(10.5, 0.0, 6.5)
+			p.global_position = Vector3.ZERO
+			p.velocity = Vector3.ZERO
+			p.debug_set_aim(Vector3(0.0, 0.0, -5.0))
+			await frames(3)
+			HitstopManager.clear()
+			SkillManager.debug_reset_cooldowns()
+			SkillManager.debug_fill_ultimate()
+			var ha: float = corner_a.hp
+			var hb: float = corner_b.hp
+			p.debug_force_action("skill_12")
+			await frames(3)
+			await wait_until(func() -> bool: return p.fsm.state != GameConstants.PlayerState.ACTION, 4.0)
+			await real_wait(2.0)
+			HitstopManager.clear()
+			check(corner_a.hp < ha - 10.0 and corner_b.hp < hb - 10.0,
+				"%s full-screen terminal hits opposite corners regardless of facing" % cid)
 		# cleanup before next class
 		await main._return_to_menu()
 		await wait_until(func() -> bool: return not main.transitioning, 4.0)
@@ -151,8 +180,9 @@ func test_buffs() -> void:
 	for i in 3:
 		if i == 2:
 			_saw_resonance = false
+		SkillManager.debug_reset_cooldowns()
 		p.debug_set_aim(dummy.global_position)
-		p.debug_force_action("attack")
+		p.debug_force_action("skill_%d" % (i + 1))
 		await frames(3)
 		await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
 		await frames(2)
@@ -169,7 +199,7 @@ func test_buffs() -> void:
 	p.debug_set_aim(dummy.global_position)
 	p.dodge_cd_remaining = 0.0
 	await frames(4)
-	p.debug_force_action("heavy")
+	p.debug_force_action("skill_4")
 	var saw_shock := await wait_until(func() -> bool:
 		for a in AttackResolver._delayed_areas:
 			if str(a.get("hit", {}).get("fx", "")) == "shock_after":
@@ -226,7 +256,7 @@ func test_buffs() -> void:
 	await frames(4)
 	SkillManager.debug_reset_cooldowns()
 	p.debug_set_aim(dummy.global_position)
-	p.debug_force_action("skill_2")
+	p.debug_force_action("skill_6")
 	var saw_zone := await wait_until(func() -> bool: return int(AttackResolver.debug_state()["burn_zones"]) > 0, 3.0)
 	check(saw_zone, "ember_echo leaves a burning zone after explosion skill")
 	await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
@@ -249,7 +279,7 @@ func test_buffs() -> void:
 		_saw_bounce_hit = false
 		await frames(5)
 		var hp_before: float = other.hp
-		p.debug_force_action("skill_3")  # rocket: direct hit then bounce
+		p.debug_force_action("skill_7")  # rocket: direct hit then bounce
 		await wait_until(func() -> bool: return p.fsm.state == GameConstants.PlayerState.IDLE, 2.0)
 		await real_wait(1.2)
 		await wait_until(func() -> bool: return _saw_bounce_hit, 1.0)

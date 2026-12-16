@@ -90,6 +90,12 @@ static func play_event(ev: Dictionary, ctx: Dictionary) -> void:
 				rig.add_shake(float(args.get("strength", 0.15)))
 		"meteor_leap_fx":
 			_meteor_leap_fx(center, color, accent, args)
+		"star_rift":
+			_star_rift(ctx, args)
+		"sky_barrage":
+			_sky_barrage(ctx, args)
+		"screen_ultimate":
+			_screen_ultimate(ctx, args)
 		_:
 			pass
 
@@ -392,6 +398,145 @@ static func _meteor_leap_fx(center: Vector3, color: Color, accent: Color, args: 
 			VFXPoolManager.spawn_flare(p, accent if idx % 2 == 0 else color, 1.8 + float(idx) * 0.35, 0.2, 2.6, 2, "glow")
 			VFXPoolManager.emit_particles("mote", p, accent, Vector3.UP, 0.25, 0.8, 0.8)
 			VFXPoolManager.shockwave(Vector3(center.x, 0.04, center.z), color, 1.2 + float(idx) * 0.65, 0.3, 1))
+
+
+# ─── High-tier skill FX (8–12) ────────────────────────────────────────────────
+static func _star_rift(ctx: Dictionary, args: Dictionary) -> void:
+	## Three (or more) angled sword-rifts slicing forward along the facing line.
+	var caster: Node3D = ctx["caster"]
+	var dir: Vector3 = ctx["dir"]
+	var color: Color = ctx["color"]
+	var accent: Color = ctx["accent"]
+	var center: Vector3 = caster.global_position
+	var count := int(args.get("count", 3))
+	var length := float(args.get("length", 11.0))
+	var duration := float(args.get("duration", 0.52))
+	var spread := float(args.get("spread", 10.0))
+	for i in count:
+		var idx := i
+		var angle := deg_to_rad((float(i) - float(count - 1) * 0.5) * spread)
+		var d := dir.rotated(Vector3.UP, angle)
+		var start := center + dir * 1.2 + Vector3(0.0, 0.97, 0.0)
+		var endp := center + d * length + Vector3(0.0, 0.35, 0.0)
+		var p_mid := center + d * (length * 0.58) + Vector3(0.0, 0.2, 0.0)
+		VFXPoolManager.delayed_call(duration * float(i) / float(maxi(count, 1)), func() -> void:
+			VFXPoolManager.tracer(start, endp, accent.lerp(Color.WHITE, 0.28), 0.44, 0.46, 4, 7.0)
+			VFXPoolManager.tracer(start, endp, color, 1.05, 0.38, 2, 2.2)
+			VFXPoolManager.slash_arc(center, d, length * 0.62, 1.05, 118.0, accent, color,
+				-0.48 + float(idx) * 0.32, idx % 2 == 0, 0.36, 0.98, 2)
+			VFXPoolManager.spawn_flare(p_mid + Vector3(0, 0.4, 0), accent, 2.3, 0.28, 4.2, 3, "cross")
+			VFXPoolManager.shockwave(Vector3(p_mid.x, 0.05, p_mid.z), color, 2.5, 0.32, 2)
+			VFXPoolManager.flash_light(p_mid + Vector3(0, 0.8, 0), color, 3.2, 5.6, 0.22, 2)
+			VFXPoolManager.emit_sparks(p_mid + Vector3(0, 0.3, 0), accent, d + Vector3.UP * 0.25, 0.55, 1.2)
+			DecalManager.spawn("slash", Vector3(p_mid.x, 0.0, p_mid.z), atan2(d.x, -d.z) + 0.5,
+				5.2, color, 3, 9.5, 1.6, 4.4)
+		)
+	VFXPoolManager.emit_motes(center + dir * 3.0 + Vector3(0, 1.0, 0), accent, 0.45)
+
+
+static func _sky_barrage(ctx: Dictionary, args: Dictionary) -> void:
+	## Vertical sky-beams / fire columns raking the arena (or around the facing
+	## anchor). Purely presentational; any damaging areas carry their own
+	## authoritative telegraphs.
+	var caster: Node3D = ctx["caster"]
+	var dir: Vector3 = ctx["dir"]
+	var color: Color = ctx["color"]
+	var accent: Color = ctx["accent"]
+	var count := int(args.get("count", 7))
+	var duration := float(args.get("duration", 1.0))
+	var intensity := float(args.get("intensity", 1.0))
+	var mode := str(args.get("mode", "arena"))
+	var base: Vector3 = ctx["aim"]
+	for i in count:
+		var idx := i
+		var p := Vector3.ZERO
+		if mode == "front":
+			var right := Vector3(dir.z, 0.0, -dir.x)
+			p = base + dir * randf_range(-3.0, 4.5) + right * randf_range(-4.5, 4.5)
+		else:
+			p = Vector3(randf_range(-10.4, 10.4), 0.0, randf_range(-6.4, 6.4))
+		p.x = clampf(p.x, -GameConstants.ROOM_HALF_EXTENTS.x + 0.8, GameConstants.ROOM_HALF_EXTENTS.x - 0.8)
+		p.z = clampf(p.z, -GameConstants.ROOM_HALF_EXTENTS.y + 0.8, GameConstants.ROOM_HALF_EXTENTS.y - 0.8)
+		var t := duration * (float(i) + 0.5) / float(maxi(count, 1))
+		VFXPoolManager.delayed_call(t, func() -> void:
+			var top := Vector3(p.x, 12.5, p.z)
+			var bottom := Vector3(p.x, 0.25, p.z)
+			var w := 0.56 * intensity
+			VFXPoolManager.tracer(top, bottom, accent.lerp(Color.WHITE, 0.3), w, 0.30, 4, 6.8)
+			VFXPoolManager.tracer(top, bottom, color, w * 2.4, 0.36, 2, 2.2)
+			VFXPoolManager.tracer(top, bottom, Color.WHITE, w * 0.32, 0.24, 4, 7.2)
+			VFXPoolManager.spawn_flare(bottom + Vector3(0, 0.35, 0), accent, 2.5 * intensity, 0.26, 4.4, 3, "cross")
+			VFXPoolManager.flash_light(bottom + Vector3(0, 0.8, 0), color, 4.2 * intensity, 7.2, 0.26, 3)
+			VFXPoolManager.shockwave(Vector3(p.x, 0.05, p.z), accent, 3.4 * intensity, 0.36, 3, 0.95)
+			VFXPoolManager.shockwave(Vector3(p.x, 0.04, p.z), color, 2.1 * intensity, 0.26, 2, 0.8)
+			VFXPoolManager.emit_sparks(bottom, accent, Vector3.UP, 0.9 * intensity, 1.25)
+			VFXPoolManager.emit_rocks(Vector3(p.x, 0.1, p.z), Vector3.UP, color, 5, 0.85)
+			VFXPoolManager.emit_smoke(bottom + Vector3(0, 0.5, 0), Color(0.18, 0.19, 0.24), 0.45, 0.75)
+			DecalManager.spawn("scorch", Vector3(p.x, 0.0, p.z), randf() * TAU, 2.6, color, 2, 10.0, 1.0, 4.2)
+			if idx % 2 == 0:
+				AudioManager.play_sfx("explosion", -7.5, randf_range(0.86, 1.08), 0.035)
+		)
+
+
+static func _screen_ultimate(ctx: Dictionary, args: Dictionary) -> void:
+	## 终式全屏 presentation: screen-space energy sigil + arena-wide 3D
+	## punctuation. Damage is still decided only by AttackResolver hit windows.
+	var style := str(args.get("style", "sword"))
+	var duration := float(args.get("duration", 2.2))
+	var color: Color = ctx["color"]
+	var accent: Color = ctx["accent"]
+	var caster: Node3D = ctx["caster"]
+	var center: Vector3 = caster.global_position
+	var dir: Vector3 = ctx["dir"]
+	PostProcessDirector.request_ultimate_visual(style, color, duration)
+	var rig := _camera(ctx)
+	if rig != null:
+		rig.pulse_fov(4.8, duration * 0.72, 4)
+		rig.add_shake(0.26)
+	_sky_barrage(ctx, {"count": 7 if style != "fist" else 5, "mode": "arena",
+		"duration": duration * 0.68, "intensity": 0.92 if style != "fist" else 0.85})
+	match style:
+		"gun":
+			for i in 3:
+				var idx := i
+				VFXPoolManager.delayed_call(duration * (0.22 + 0.17 * float(i)), func() -> void:
+					VFXPoolManager.shockwave(Vector3(center.x, 0.04, center.z), accent if idx % 2 == 0 else color,
+						7.0 + float(idx) * 3.0, 0.52, 4, 0.95)
+					VFXPoolManager.spawn_flare(Vector3(center.x, 2.2 + float(idx) * 1.4, center.z), accent,
+						5.0 + float(idx) * 1.4, 0.42, 4.2, 4, "cross")
+					VFXPoolManager.emit_motes(Vector3(center.x, 1.0, center.z), color, 0.6)
+				)
+		"fist":
+			for i in 4:
+				var idx := i
+				VFXPoolManager.delayed_call(duration * (0.15 + 0.16 * float(i)), func() -> void:
+					var r := 5.0 + float(idx) * 2.2
+					VFXPoolManager.shockwave(Vector3(center.x, 0.05, center.z), accent if idx % 2 == 0 else color, r, 0.5, 4, 0.95)
+					for k in 6:
+						var ang := float(k) / 6.0 * TAU + float(idx) * 0.4
+						var p := center + Vector3(cos(ang), 0.0, sin(ang)) * r * 0.78
+						VFXPoolManager.spawn_flare(Vector3(p.x, 0.6, p.z), color.lerp(accent, 0.4), 2.2, 0.34, 3.8, 3, "glow")
+					VFXPoolManager.emit_rocks(Vector3(center.x, 0.2, center.z), Vector3.UP, color, 10, 1.3)
+					VFXPoolManager.emit_embers(Vector3(center.x, 0.4, center.z), accent, 0.8)
+				)
+		_:
+			for i in 7:
+				var idx := i
+				var d := dir.rotated(Vector3.UP, float(i) * 0.93 + randf_range(-0.16, 0.16))
+				VFXPoolManager.delayed_call(duration * (0.10 + 0.095 * float(i)), func() -> void:
+					VFXPoolManager.slash_arc(center, d, 9.5 + float(idx % 3) * 1.7, 1.35, 220.0,
+						accent, color, randf_range(-0.55, 0.55), idx % 2 == 0, 0.4, 1.0, 3)
+					VFXPoolManager.shockwave(Vector3(center.x, 0.05, center.z), color, 7.0 + float(idx) * 1.2, 0.4, 3, 0.7)
+					VFXPoolManager.emit_sparks(center + d * 4.0 + Vector3(0, 1.0, 0), accent, d + Vector3.UP * 0.3, 0.85, 1.3)
+				)
+	# Final punctuation roughly aligned with the finisher hit window (1.72s).
+	VFXPoolManager.delayed_call(duration * 0.74, func() -> void:
+		VFXPoolManager.shockwave(Vector3(center.x, 0.06, center.z), Color.WHITE, 11.0, 0.62, 5, 0.9)
+		VFXPoolManager.shockwave(Vector3(center.x, 0.04, center.z), accent, 8.0, 0.5, 4, 0.85)
+		VFXPoolManager.spawn_flare(Vector3(center.x, 1.2, center.z), accent.lerp(Color.WHITE, 0.45), 7.0, 0.46, 5.0, 5, "cross")
+		VFXPoolManager.flash_light(Vector3(center.x, 1.5, center.z), color, 6.0, 11.0, 0.42, 5)
+		VFXPoolManager.emit_motes(Vector3(center.x, 1.2, center.z), accent, 0.9)
+	)
 
 
 # ─── Impact / detonation FX (called once per area or projectile) ─────────────

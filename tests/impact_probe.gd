@@ -21,7 +21,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.2, false).timeout
 	SkillManager.debug_reset_cooldowns()
 	SkillManager.debug_fill_ultimate()
-	p.debug_force_action("ultimate")
+	p.debug_force_action("skill_12")
 	var seen := false
 	for i in 600:
 		await get_tree().process_frame

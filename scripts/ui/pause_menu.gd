@@ -136,12 +136,18 @@ func _refresh_stats() -> void:
 	_stats_box.add_child(buffs)
 	var tips := UIKit.vbox(3)
 	tips.add_child(UIKit.label("操作速查", 14, Color(0.5, 0.62, 0.75), 600))
-	var line := "%s 移动  ·  %s 普攻  ·  %s 重击  ·  %s 技能1  ·  %s 技能2  ·  %s 技能3  ·  %s 大招  ·  %s 闪避" % [
-		"WASD", InputSetup.action_binding_text("attack"), InputSetup.action_binding_text("heavy"),
-		InputSetup.action_binding_text("skill_1"), InputSetup.action_binding_text("skill_2"),
-		InputSetup.action_binding_text("skill_3"), InputSetup.action_binding_text("ultimate"),
-		InputSetup.action_binding_text("dodge")]
+	var move_keys: Array[String] = []
+	for action in ["move_up", "move_left", "move_down", "move_right"]:
+		move_keys.append(InputSetup.action_binding_text(action))
+	var skill_keys: Array[String] = []
+	for action in InputSetup.SKILL_ACTIONS:
+		skill_keys.append(InputSetup.action_binding_text(action))
+	var line := "%s 移动并转向  ·  %s 闪避  ·  %s 交互  ·  %s 暂停" % [
+		" ".join(move_keys), InputSetup.action_binding_text("dodge"),
+		InputSetup.action_binding_text("interact"), InputSetup.action_binding_text("pause")]
 	tips.add_child(UIKit.label(line, 14, Color(0.55, 0.67, 0.8), 400, true))
+	tips.add_child(UIKit.label("十二技能  " + " ".join(skill_keys), 14, Color(0.55, 0.67, 0.8), 400, true))
+	tips.add_child(UIKit.label("初阶 → 进阶 → 高阶 → 禁式 → 终式（Y 为充能 100 的全屏大招）", 13, Color(0.48, 0.6, 0.73), 400, true))
 	_stats_box.add_child(tips)
 
 

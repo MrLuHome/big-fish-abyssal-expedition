@@ -1,7 +1,7 @@
 class_name SettingsPanel
 extends Control
 ## Full settings overlay: audio mix, PC graphics/post-process options, keyboard
-## & mouse remapping (with automatic conflict swap) and accessibility toggles.
+## remapping (automatic conflict swap) and accessibility toggles.
 ## Works from both the main menu and the pause menu (process_mode = ALWAYS).
 
 signal closed
@@ -259,8 +259,8 @@ func _on_quality_pressed(qid: String) -> void:
 
 
 func _build_controls(content: VBoxContainer) -> void:
-	content.add_child(_section_title("操作键位", "KEYBOARD + MOUSE   /   FULL REMAPPING"))
-	var note := UIKit.label("点击「更改」后按下新的键盘按键或鼠标键。与其他操作冲突时会自动交换键位。纯键盘可用 WASD 移动、鼠标键也可改为键盘键。原生手柄固定映射：左摇杆移动 · A 普攻 · X 重击 · B 闪避 · LB/RB 技能 · LT/RT 技能3/大招 · Y 交互 · Start 暂停。",
+	content.add_child(_section_title("操作键位", "KEYBOARD (DEFAULT)   /   FULL REMAPPING"))
+	var note := UIKit.label("默认纯键盘：方向键移动并转向 · A S D / F G H / Q W E R T Y 施放 12 个技能 · 空格闪避 · Enter 交互 · Esc 暂停。点击「更改」后按下新按键（也支持鼠标键），冲突时自动交换。手柄固定映射：左摇杆移动 · A/X/Y/B / LB/RB / LT/RT / 十字键施放 12 技能 · L3 闪避 · Back 交互 · Start 暂停。",
 		15, Color(0.54, 0.66, 0.79), 400, true)
 	content.add_child(note)
 	var grid := GridContainer.new()
@@ -299,7 +299,7 @@ func _begin_capture(action: String, btn: Button) -> void:
 	_capture_action = action
 	_capture_button = btn
 	btn.text = "请按键…"
-	_capture_hint.text = "正在为「%s」设置新按键：按下键盘按键或鼠标键。按 Esc 取消。" % InputSetup.ACTION_LABELS[action]
+	_capture_hint.text = "正在为「%s」设置新按键：按下键盘按键（也支持鼠标键）。按 Esc 取消。" % InputSetup.ACTION_LABELS[action]
 	_capture_hint.add_theme_color_override("font_color", UIKit.GOLD)
 
 

@@ -35,23 +35,41 @@ func frame_wait(n: int) -> void:
 
 func t_data() -> void:
 	var all := SkillLibrary.get_all()
-	eq(all.size(), 24, "24 skills defined")
+	eq(all.size(), 36, "36 skills defined (3 classes × 12)")
+	eq(SkillManager.SKILL_SLOTS.size(), 12, "twelve skill slots")
 	for cid in ["sword", "gun", "fist"]:
 		SkillManager.setup_for_class(cid)
-		eq(SkillManager.skills.size(), 8, cid + " has 8 action resources")
-		eq(SkillManager.CORE_SLOTS.size(), 5, "5 HUD skill slots")
+		eq(SkillManager.skills.size(), 12, cid + " has 12 skill resources")
+		eq(SkillManager.CORE_SLOTS.size(), 12, "12 HUD skill slots")
+		var seen_ids := {}
+		var expected_tiers := ["初阶", "初阶", "初阶", "进阶", "进阶", "进阶", "高阶", "高阶", "高阶", "禁式", "禁式", "终式"]
 		for slot in SkillManager.ALL_SLOTS:
 			var s: SkillData = SkillManager.get_skill(slot)
 			check(s != null, "%s %s exists" % [cid, slot])
 			if s == null:
 				continue
+			eq(s.skill_number(), SkillManager.SKILL_SLOTS.find(slot) + 1, "%s %s slot index" % [cid, slot])
+			eq(s.tier_name(), expected_tiers[SkillManager.SKILL_SLOTS.find(slot)], "%s %s tier name" % [cid, slot])
+			check(not seen_ids.has(s.id), "%s %s unique id" % [cid, s.id])
+			seen_ids[s.id] = true
 			check(s.total_time() > 0.05, "%s %s has positive duration" % [cid, slot])
 			check(ResourceLoader.exists(s.icon_path), "%s %s icon" % [cid, slot])
 			check(not s.hits.is_empty(), "%s %s has hit windows" % [cid, slot])
 			check(not s.description.is_empty(), "%s %s has description" % [cid, slot])
-			if slot == &"ultimate":
-				check(s.is_ultimate, cid + " ultimate flag")
+			if slot == &"skill_12":
+				check(s.is_ultimate, cid + " terminal skill is ultimate")
 				eq(s.cooldown, 0.0, cid + " ultimate uses charge not cooldown")
+				# The terminal skill must cover the whole arena, not just the facing cone.
+				var fullscreen := false
+				for h in s.hits:
+					if str(h.get("shape", "")) == "circle" and float(h.get("range", 0.0)) >= 25.0:
+						fullscreen = true
+				check(fullscreen, cid + " ultimate has a full-screen hit window")
+			else:
+				check(not s.is_ultimate, "%s %s not marked ultimate" % [cid, slot])
+				check(s.cooldown > 0.0, "%s %s has a cooldown" % [cid, slot])
+			if int(str(slot).trim_prefix("skill_")) <= 3:
+				check(s.tags.has(&"basic"), "%s %s tagged basic" % [cid, slot])
 			if s.cast_vfx != &"":
 				pass
 			for h in s.hits:
@@ -71,6 +89,9 @@ func t_data() -> void:
 	check(GameConstants.ROOMS.size() == 4, "four rooms")
 	check(bool(GameConstants.ROOMS[3]["boss"]), "last room is boss")
 	eq(GameConstants.QUALITY_INFO.size(), 3, "three quality presets")
+	for cid in ["sword", "gun", "fist"]:
+		eq(GameConstants.CLASS_INFO[cid]["moves"].size(), 12, cid + " menu lists 12 moves")
+		eq(GameConstants.CLASS_INFO[cid]["keys"].size(), 12, cid + " menu lists 12 keys")
 	# every hit-triggered sfx payload exists as a wav
 	for s in all:
 		for sfx_name in [str(s.sfx_cast), str(s.sfx_impact), str(s.sfx_tail)]:
@@ -123,10 +144,12 @@ func t_postprocess() -> void:
 	PostProcessDirector.request_chromatic(1.0, 0.12, 2)
 	PostProcessDirector.request_radial_blur(0.5, 0.2, 2)
 	PostProcessDirector.request_heat(0.4, 0.2, 2)
+	PostProcessDirector.request_ultimate_visual("sword", Color(0.47, 0.86, 1.0), 0.22)
 	await frame_wait(2)
 	var st: Dictionary = PostProcessDirector.debug_state()
 	check(int(st["impact_frames_left"]) <= 3, "impact frames decrement per rendered frame")
 	check(bool(st["visible"]), "director visible when active")
+	check(float(st["ult_strength"]) > 0.9, "full-screen ultimate overlay active")
 	await real_wait(0.4)
 	st = PostProcessDirector.debug_state()
 	approx(float(st["chromatic_remaining"]), 0.0, 0.001, "chromatic expires")
@@ -244,7 +267,7 @@ func t_skill_gating() -> void:
 	var on_cast := func(_s: SkillData) -> void: count[0] += 1
 	SkillManager.cast_requested.connect(on_cast)
 	var ok := SkillManager.try_cast(&"skill_1")
-	check(ok, "Q casts when ready")
+	check(ok, "A/skill_1 casts when ready")
 	eq(count[0], 1, "single cast_requested per successful input")
 	check(SkillManager.get_cooldown_remaining(&"skill_1") > 0.0, "cooldown consumed on cast")
 	var ok2 := SkillManager.try_cast(&"skill_1")
@@ -255,10 +278,10 @@ func t_skill_gating() -> void:
 	check(not SkillManager.try_cast(&"skill_1"), "invalid player state blocks cast")
 	approx(SkillManager.get_cooldown_remaining(&"skill_1"), 0.0, 0.001, "failed state check does not consume cooldown")
 	fake.allow = true
-	check(not SkillManager.try_cast(&"ultimate"), "ultimate requires full charge")
+	check(not SkillManager.try_cast(&"skill_12"), "ultimate requires full charge")
 	approx(SkillManager.ult_charge, 35.0, 0.01, "starting charge untouched")
 	SkillManager.debug_fill_ultimate()
-	check(SkillManager.try_cast(&"ultimate"), "ultimate casts at full charge")
+	check(SkillManager.try_cast(&"skill_12"), "ultimate casts at full charge")
 	approx(SkillManager.ult_charge, 0.0, 0.01, "ultimate consumes charge")
 	eq(count[0], 2, "two successful casts total")
 	SkillManager.debug_reset_cooldowns()
@@ -294,17 +317,36 @@ func t_bindings() -> void:
 	SaveManager.reset_bindings()
 	eq(InputSetup.binding_from_event(_key_event(KEY_F)).get("code", -1), KEY_F, "binding capture from key event")
 	eq(str(InputSetup.binding_from_event(_mouse_event(MOUSE_BUTTON_RIGHT)).get("kind", "")), "mouse", "binding capture from mouse event")
-	SaveManager.set_binding("skill_1", {"kind": "key", "code": KEY_W})
+	# Default scheme: arrow keys move/turn; A S D F G H Q W E R T Y are the 12 skills.
+	var expected_skill_codes := [KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y]
+	for i in 12:
+		eq(int(SaveManager.get_binding(InputSetup.SKILL_ACTIONS[i]).get("code", 0)), expected_skill_codes[i],
+			"default key for skill_%d" % (i + 1))
+	eq(int(SaveManager.get_binding("move_up").get("code", 0)), KEY_UP, "default move_up is arrow Up")
+	eq(int(SaveManager.get_binding("move_down").get("code", 0)), KEY_DOWN, "default move_down is arrow Down")
+	eq(int(SaveManager.get_binding("move_left").get("code", 0)), KEY_LEFT, "default move_left is arrow Left")
+	eq(int(SaveManager.get_binding("move_right").get("code", 0)), KEY_RIGHT, "default move_right is arrow Right")
+	eq(int(SaveManager.get_binding("dodge").get("code", 0)), KEY_SPACE, "default dodge remains Space")
+	eq(int(SaveManager.get_binding("interact").get("code", 0)), KEY_ENTER, "default interact is Enter (F is a skill key)")
+	eq(int(SaveManager.get_binding("pause").get("code", 0)), KEY_ESCAPE, "default pause is Escape")
+	eq(InputSetup.action_binding_text("move_up"), "↑", "arrow key label is compact arrow")
+	# No default action depends on a mouse button.
+	for action in InputSetup.ACTIONS:
+		eq(str(SaveManager.get_binding(action).get("kind", "")), "key", "%s defaults to keyboard" % action)
+	check(InputSetup.SKILL_ACTIONS.size() == 12, "twelve skill actions in InputSetup")
+	# Rebind skill_1 to F: the prior owner of F (skill_4) receives the old A key.
+	SaveManager.set_binding("skill_1", {"kind": "key", "code": KEY_F})
 	var sf: Dictionary = SaveManager.get_binding("skill_1")
-	var up: Dictionary = SaveManager.get_binding("move_up")
-	eq(int(sf.get("code", 0)), KEY_W, "skill rebound to W")
-	eq(int(up.get("code", 0)), KEY_Q, "conflicting action swapped to old key")
-	eq(InputSetup.action_binding_text("skill_1"), "W", "binding label updates immediately")
+	var s4: Dictionary = SaveManager.get_binding("skill_4")
+	eq(int(sf.get("code", 0)), KEY_F, "skill rebounded to F")
+	eq(int(s4.get("code", 0)), KEY_A, "conflicting action swapped to old key")
+	eq(InputSetup.action_binding_text("skill_1"), "F", "binding label updates immediately")
 	SaveManager.reset_bindings()
-	eq(int(SaveManager.get_binding("skill_1").get("code", 0)), KEY_Q, "reset restores default bindings")
-	eq(int(SaveManager.get_binding("move_up").get("code", 0)), KEY_W, "reset restores WASD")
+	eq(int(SaveManager.get_binding("skill_1").get("code", 0)), KEY_A, "reset restores default skill bindings")
+	eq(int(SaveManager.get_binding("move_up").get("code", 0)), KEY_UP, "reset restores arrow movement")
+	eq(int(SaveManager.get_binding("interact").get("code", 0)), KEY_ENTER, "reset restores Enter interact")
 	eq(InputSetup.ACTION_LABELS.size(), InputSetup.ACTIONS.size(), "every action has a label")
-	eq(InputSetup.ACTIONS.size(), 13, "13 remappable actions")
+	eq(InputSetup.ACTIONS.size(), 19, "19 remappable actions")
 
 
 func _key_event(code: int) -> InputEventKey:
@@ -344,6 +386,14 @@ func t_save() -> void:
 	var mig := SaveManager._migrate(legacy)
 	eq(int(mig.get("version", 0)), SaveManager.SAVE_VERSION, "legacy save migrated to current version")
 	eq(float(mig["settings"].get("master_volume", -1)), 0.6, "legacy volume preserved in migration")
+	# v2 (old mouse/WASD scheme) resets only action bindings, keeping progress.
+	var v2 := {"version": 2, "settings": {"quality": "ultra", "bindings": {"skill_1": {"kind": "key", "code": KEY_Q}}}, "meta": {"essence": 321, "runs": 4}}
+	var mig2 := SaveManager._migrate(v2)
+	eq(int(mig2.get("version", 0)), SaveManager.SAVE_VERSION, "v2 save migrated to current version")
+	eq(int(mig2["meta"].get("essence", 0)), 321, "v2 meta progress preserved")
+	eq(str(mig2["settings"].get("quality", "")), "ultra", "v2 settings preserved")
+	eq(int(mig2["settings"]["bindings"]["skill_1"].get("code", 0)), KEY_A, "v2 old bindings reset to new 12-skill defaults")
+	eq(mig2["settings"]["bindings"].size(), InputSetup.ACTIONS.size(), "migrated bindings contain all 19 actions")
 	# cleanup: restore a clean default save for following tests
 	SaveManager.data = SaveManager._default_data()
 	SaveManager.save_data()

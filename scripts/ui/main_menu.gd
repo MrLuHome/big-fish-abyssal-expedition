@@ -11,11 +11,17 @@ signal class_changed(class_id: String)
 
 const ORDER: Array[String] = ["sword", "gun", "fist"]
 const SKILL_HINTS: Dictionary = {
-	"sword": ["三段横斩 · 起势/回锋/终式", "上挑浮空 · 削韧破防", "瞬影位移 · 延迟裂隙", "周身 7 段刀环", "直线震地 · 重击", "剑阵坠落 · 终极大招"],
-	"gun": ["疾风连射 · 三段连发", "蓄力磁轨 · 贯穿直线", "滑铲位移 · 散射三连", "集束手雷 · 范围爆炸", "火箭重炮 · 强击退", "多轮轰炸 · 终极大招"],
-	"fist": ["连环重拳 · 熔岩爆裂", "升龙浮空 · 破防", "彗星冲拳 · 突进爆发", "飓风扫堂 · 聚怪击飞", "崩山震地 · 范围控制", "陨星天降 · 终极大招"],
+	"sword": ["起势横斩", "反手回斩", "旋身横斩", "上挑浮空", "瞬影位移", "周身刀环", "裂地直线",
+		"霜轮连斩", "三道裂隙", "禁式剑雨", "环身剑域", "全屏终式"],
+	"gun": ["单发速射", "双发齐射", "三连爆射", "磁轨贯穿", "滑铲散射", "集束手雷", "火箭重炮",
+		"三枚鱼雷", "星环弹幕", "轨道齐射", "全域轰炸", "全屏终式"],
+	"fist": ["迅捷刺拳", "反身摆拳", "崩拳爆裂", "升龙浮空", "彗星冲拳", "聚怪扫堂", "崩山震地",
+		"六连怒涛", "鲸尾聚怪", "巨浪拳墙", "全域熔岩", "全屏终式"],
 }
-const SKILL_ACTIONS: Array[String] = ["attack", "heavy", "skill_1", "skill_2", "skill_3", "ultimate"]
+const SKILL_ACTIONS: Array[String] = [
+	"skill_1", "skill_2", "skill_3", "skill_4", "skill_5", "skill_6",
+	"skill_7", "skill_8", "skill_9", "skill_10", "skill_11", "skill_12",
+]
 
 var _class_id := "sword"
 var _safe: SafeArea
@@ -77,10 +83,10 @@ func _build_left() -> void:
 	title_box.position = Vector2(88, 76)
 	title_box.custom_minimum_size = Vector2(820, 0)
 	_safe.add_child(title_box)
-	var kicker := UIKit.label("ABYSS EXPEDITION    /    ACTIVE COMBAT    /    PC", 16, Color(0.55, 0.83, 1.0, 0.92), 600)
+	var kicker := UIKit.label("DEEPSEEK BIG FISH    /    ABYSS EXPEDITION    /    KEYBOARD ACTION", 15, Color(0.55, 0.83, 1.0, 0.92), 600)
 	title_box.add_child(kicker)
 	title_box.add_child(UIKit.spacer(0, 16))
-	var title1 := UIKit.label("火柴人", 92, Color(0.95, 0.97, 1.0), 800)
+	var title1 := UIKit.label("大肥鱼", 92, Color(0.95, 0.97, 1.0), 800)
 	title1.add_theme_constant_override("line_spacing", -8)
 	title_box.add_child(title1)
 	var subtitle_row := UIKit.hbox(20)
@@ -88,7 +94,7 @@ func _build_left() -> void:
 	subtitle_row.add_child(_title_accent)
 	var title_col := UIKit.vbox(2)
 	title_col.add_child(UIKit.spacer(0, 24))
-	title_col.add_child(UIKit.label("STICKMAN :", 15, Color(0.68, 0.78, 0.9, 0.9), 600))
+	title_col.add_child(UIKit.label("DEEPSEEK BIG FISH :", 15, Color(0.68, 0.78, 0.9, 0.9), 600))
 	title_col.add_child(UIKit.label("ABYSS EXPEDITION", 15, Color(0.68, 0.78, 0.9, 0.9), 600))
 	subtitle_row.add_child(title_col)
 	title_box.add_child(subtitle_row)
@@ -100,9 +106,9 @@ func _build_left() -> void:
 	accent_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_box.add_child(accent_line)
 	title_box.add_child(UIKit.spacer(0, 16))
-	title_box.add_child(UIKit.label("极简剪影   ×   极致战斗光影", 23, Color(0.82, 0.9, 0.98), 500))
+	title_box.add_child(UIKit.label("圆滚滚的身躯   ×   装得下整片星海", 23, Color(0.82, 0.9, 0.98), 500))
 	title_box.add_child(UIKit.spacer(0, 6))
-	title_box.add_child(UIKit.label("每一次挥砍，都像砍在心上。", 18, Color(0.58, 0.67, 0.78, 0.95), 400))
+	title_box.add_child(UIKit.label("十二式键盘动作 · 越到后面越华丽 · 无需鼠标", 18, Color(0.58, 0.67, 0.78, 0.95), 400))
 
 	# Menu actions
 	var actions := UIKit.vbox(10)
@@ -129,11 +135,11 @@ func _build_left() -> void:
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 	actions.add_child(quit)
 
-	_help_label = UIKit.label("WASD 移动   ·   鼠标瞄准   ·   左键 连段   ·   空格 闪避   ·   Esc 暂停", 16,
+	_help_label = UIKit.label("↑ ↓ ← → 移动并转向   ·   A S D / F G H / Q W E R T Y 十二技能   ·   空格 闪避   ·   Enter 交互   ·   Esc 暂停", 15,
 		Color(0.53, 0.63, 0.74, 0.95), 400)
 	_help_label.position = Vector2(88, 1024)
 	_safe.add_child(_help_label)
-	var ver := UIKit.label("v0.9.0   /   GODOT 4.8   /   FORWARD+", 14, Color(0.42, 0.52, 0.63, 0.8), 500)
+	var ver := UIKit.label("v1.0.0   /   GODOT 4.8   /   FORWARD+", 14, Color(0.42, 0.52, 0.63, 0.8), 500)
 	ver.position = Vector2(1420, 1026)
 	ver.size = Vector2(420, 30)
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -151,7 +157,7 @@ func _build_class_panel() -> void:
 	var header := UIKit.hbox(10)
 	header.add_child(UIKit.label("选择你的远征者", 26, UIKit.TEXT, 700))
 	header.add_child(UIKit.spacer(0, 0, true))
-	var tag := UIKit.label("CLASS   /   CORE KIT", 14, Color(0.47, 0.6, 0.74), 600)
+	var tag := UIKit.label("CLASS   /   12-SKILL KIT", 14, Color(0.47, 0.6, 0.74), 600)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(tag)
 	col.add_child(header)
@@ -159,7 +165,7 @@ func _build_class_panel() -> void:
 	var tabs := UIKit.hbox(10)
 	for cid in ORDER:
 		var info: Dictionary = GameConstants.CLASS_INFO[cid]
-		var btn := UIKit.button("%s   ·   %s" % [info["name"], ["近战爆发", "远程穿透", "近身控制"][ORDER.find(cid)]],
+		var btn := UIKit.button("%s   ·   %s" % [info["name"], ["近战", "远程", "近身"][ORDER.find(cid)]],
 			false, info["color"], 52, 21)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(func() -> void: _select_class(cid))
@@ -186,7 +192,7 @@ func _build_class_panel() -> void:
 	role_chip.add_child(_role_label)
 	id_text.add_child(role_chip)
 	id_text.add_child(UIKit.spacer(0, 5))
-	_description_label = UIKit.label("", 18, Color(0.76, 0.84, 0.92), 400, true)
+	_description_label = UIKit.label("", 17, Color(0.76, 0.84, 0.92), 400, true)
 	_description_label.custom_minimum_size = Vector2(540, 0)
 	id_text.add_child(_description_label)
 	identity.add_child(id_text)
@@ -195,33 +201,33 @@ func _build_class_panel() -> void:
 	# Passive
 	var passive_kicker := UIKit.label("战斗被动   /   PASSIVE", 14, Color(0.47, 0.6, 0.74), 600)
 	col.add_child(passive_kicker)
-	_passive_label = UIKit.label("", 18, Color(0.86, 0.91, 0.96), 500, true)
+	_passive_label = UIKit.label("", 16, Color(0.86, 0.91, 0.96), 500, true)
 	col.add_child(_passive_label)
 	col.add_child(UIKit.divider())
-	# Core kit
+	# Twelve-skill kit (3 columns × 4 tiers, in exact key order A→Y)
 	var kit_header := UIKit.hbox(10)
-	kit_header.add_child(UIKit.label("核心动作", 20, UIKit.TEXT, 700))
+	kit_header.add_child(UIKit.label("十二式 · 十二键", 20, UIKit.TEXT, 700))
 	kit_header.add_child(UIKit.spacer(0, 0, true))
-	var kit_hint := UIKit.label("6 个动作 · 不靠堆键位取胜", 15, Color(0.5, 0.62, 0.74), 400)
+	var kit_hint := UIKit.label("初阶 → 进阶 → 高阶 → 禁式 → 终式", 14, Color(0.5, 0.62, 0.74), 400)
 	kit_header.add_child(kit_hint)
 	col.add_child(kit_header)
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 10)
-	for i in 6:
-		var cell := UIKit.hbox(10)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	for i in 12:
+		var cell := UIKit.hbox(7)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.custom_minimum_size = Vector2(334, 0)
-		var ic := UIKit.icon("res://art/ui/skill_sword_1.png", 44, UIKit.FROST)
+		cell.custom_minimum_size = Vector2(222, 0)
+		var ic := UIKit.icon("res://art/ui/skill_sword_1.png", 40, UIKit.FROST)
 		cell.add_child(ic)
 		var tv := UIKit.vbox(0)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var key_label := UIKit.label("", 13, UIKit.FROST, 600)
+		var key_label := UIKit.label("", 12, UIKit.FROST, 600)
 		tv.add_child(key_label)
-		var name_label := UIKit.label("", 19, Color(0.92, 0.95, 0.99), 600)
+		var name_label := UIKit.label("", 16, Color(0.92, 0.95, 0.99), 600)
 		tv.add_child(name_label)
-		var hint_label := UIKit.label("", 13, Color(0.52, 0.64, 0.76), 400)
+		var hint_label := UIKit.label("", 11, Color(0.52, 0.64, 0.76), 400)
 		tv.add_child(hint_label)
 		cell.add_child(tv)
 		grid.add_child(cell)
@@ -286,18 +292,13 @@ func _refresh_class_panel() -> void:
 	_passive_label.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.65))
 	_title_accent.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.25))
 	var hints: Array = SKILL_HINTS[_class_id]
-	for i in 6:
+	for i in 12:
 		var cell: Dictionary = _skill_cells[i]
-		var icon_path := "res://art/ui/skill_%s_%d.png" % [_class_id, i + 1]
+		var skill := SkillLibrary.get_by_slot(_class_id, StringName(SKILL_ACTIONS[i]))
+		var icon_path := skill.icon_path if skill != null else "res://art/ui/skill_%s_1.png" % _class_id
 		cell["icon"].texture = load(icon_path) if ResourceLoader.exists(icon_path) else null
 		cell["icon"].modulate = accent.lerp(Color.WHITE, 0.55)
-		var action := SKILL_ACTIONS[i]
-		var key_text := InputSetup.action_binding_text(action)
-		if i == 0:
-			key_text += "  ·  三段连击"
-		elif i == 5:
-			key_text += "  ·  充能 100"
-		cell["key"].text = key_text
+		cell["key"].text = _skill_key_caption(i)
 		cell["key"].add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.35))
 		cell["name"].text = info["moves"][i]
 		cell["hint"].text = hints[i]
@@ -322,14 +323,26 @@ func refresh_meta() -> void:
 
 
 func _refresh_class_keys() -> void:
-	if _skill_cells.size() < 6:
+	if _skill_cells.size() < 12:
 		return
 	var info: Dictionary = GameConstants.CLASS_INFO[_class_id]
 	var accent: Color = info["color"]
-	for i in 6:
-		var key_text := InputSetup.action_binding_text(SKILL_ACTIONS[i])
-		_skill_cells[i]["key"].text = key_text + ("  ·  三段连击" if i == 0 else ("  ·  充能 100" if i == 5 else ""))
+	for i in 12:
+		_skill_cells[i]["key"].text = _skill_key_caption(i)
 		_skill_cells[i]["key"].add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.35))
+
+
+func _skill_key_caption(i: int) -> String:
+	var tier := "初阶"
+	if i == 11:
+		tier = "终式 · 全屏"
+	elif i >= 9:
+		tier = "禁式"
+	elif i >= 6:
+		tier = "高阶"
+	elif i >= 3:
+		tier = "进阶"
+	return "%s · %s" % [InputSetup.action_binding_text(SKILL_ACTIONS[i]), tier]
 
 
 func on_bindings_changed() -> void:

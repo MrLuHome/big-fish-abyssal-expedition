@@ -33,12 +33,12 @@ static func _ensure() -> void:
 	if not _cache.is_empty():
 		return
 	_add({"id": "blade_resonance", "name": "锋刃共鸣", "tag": "连段",
-		"description": "每第三次普攻命中，追加一道穿透剑气，造成 55% 攻击力的伤害。",
-		"upgraded": "每第三次普攻命中，追加一道更宽、伤害 80% 的穿透剑气，并额外削韧。",
+		"description": "每第三次「初阶」技能（A/S/D）命中，追加一道穿透剑气，造成 55% 攻击力的伤害。",
+		"upgraded": "每第三次「初阶」技能命中，追加一道更宽、伤害 80% 的穿透剑气，并额外削韧。",
 		"accent": Color(0.5, 0.88, 1.0), "icon": "res://art/ui/skill_sword_1.png"})
 	_add({"id": "armor_break", "name": "破甲冲击", "tag": "重击",
-		"description": "重击的削韧 +45%，命中后使目标 4 秒内受到的伤害 +15%。",
-		"upgraded": "重击削韧 +80%，命中后使目标 5 秒内受到的伤害 +25%。",
+		"description": "带「重击」标签技能的削韧 +45%，命中后使目标 4 秒内受到的伤害 +15%。",
+		"upgraded": "「重击」技能削韧 +80%，命中后使目标 5 秒内受到的伤害 +25%。",
 		"accent": Color(1.0, 0.78, 0.45), "icon": "res://art/ui/icon_shield.png"})
 	_add({"id": "ember_echo", "name": "余烬回响", "tag": "爆炸",
 		"description": "爆炸类技能留下持续 3 秒的燃烧区，每 0.5 秒造成小范围伤害。",
@@ -49,11 +49,11 @@ static func _ensure() -> void:
 		"upgraded": "极限闪避强化的下一击伤害 +80%，并立刻缩减其余技能 2.5 秒冷却。",
 		"accent": Color(0.8, 0.72, 1.0), "icon": "res://art/ui/icon_dodge.png"})
 	_add({"id": "chain_bounce", "name": "连锁弹射", "tag": "远程",
-		"description": "枪械技能命中后会弹射至 2 个附近敌人，造成 50% 伤害。",
-		"upgraded": "枪械技能命中后会弹射至 3 个附近敌人，造成 65% 伤害，并附加灼热。",
+		"description": "枪手非初阶技能命中后，会弹射至 2 个附近敌人，造成 50% 伤害。",
+		"upgraded": "枪手高阶技能命中后，会弹射至 3 个附近敌人，造成 65% 伤害，并附加灼热。",
 		"accent": Color(1.0, 0.74, 0.34), "icon": "res://art/ui/skill_gun_1.png"})
 	_add({"id": "shock_after", "name": "震荡余波", "tag": "重击",
-		"description": "重击命中 0.35 秒后，在落点生成范围 3 米的二次冲击波，造成 55% 伤害。",
+		"description": "「重击」技能命中 0.35 秒后，在落点生成范围 3 米的二次冲击波，造成 55% 伤害。",
 		"upgraded": "二次冲击波范围 3.7 米、伤害 80%，并击飞命中的敌人。",
 		"accent": Color(0.85, 0.7, 1.0), "icon": "res://art/ui/skill_fist_4.png"})
 	_add({"id": "abyss_drain", "name": "深渊汲取", "tag": "生存",

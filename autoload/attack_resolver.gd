@@ -236,6 +236,12 @@ func _resolve_normal_hit(hit_def: Dictionary, inst: Dictionary) -> void:
 	var dir: Vector3 = inst["dir"]
 	var any_target := false
 	var suppress := shape == "circle"
+	# Immediate (non-telegraphed) hits may still request a one-off shared hit FX.
+	# Delayed hits call their FX from _detonate_player_area instead.
+	var immediate_fx := str(hit_def.get("fx", ""))
+	if immediate_fx != "" and not bool(hit_def.get("_immediate_fx_done", false)):
+		hit_def["_immediate_fx_done"] = true
+		SkillFX.play_hit_fx(immediate_fx, make_ctx(inst), center, hit_def)
 	for enemy in _enemy_targets():
 		var eid: int = enemy.get_instance_id()
 		if (hit_def["_hit_ids"] as Dictionary).has(eid):
@@ -378,8 +384,8 @@ func _apply_enemy_hit_def(inst: Dictionary, hit_def: Dictionary, target: Node3D,
 		hit.damage = dmg
 	if hit.damage <= 0.0:
 		return null
-	# Boon: armor break adds poise damage to RMB heavy attacks.
-	if GameManager.buff_stacks(&"armor_break") > 0 and hit.attack_slot == &"heavy":
+	# Boon: armor break adds poise damage to any heavy-tagged skill hit.
+	if GameManager.buff_stacks(&"armor_break") > 0 and skill.tags.has(&"heavy") and not bool(hit_def.get("_buff_hit", false)):
 		hit.poise_damage *= 1.45 if GameManager.buff_stacks(&"armor_break") == 1 else 1.80
 	# Fist passive: heavy-class strikes shatter more guard.
 	if hit.attack_class == &"fist" and not hit_def.has("_buff_hit") and lvl >= GameConstants.HitLevel.HEAVY:
@@ -398,8 +404,8 @@ func _after_player_hit(inst: Dictionary, hit_def: Dictionary, target: Node3D, ap
 	var skill: SkillData = inst["skill"]
 	if bool(hit_def.get("_buff_hit", false)):
 		return
-	# 锋刃共鸣: every third basic-chain target hit fires a piercing sword wave.
-	if [&"basic_1", &"basic_2", &"basic_3"].has(skill.slot):
+	# 锋刃共鸣: every third hit with a basic-tagged skill fires a piercing wave.
+	if skill.tags.has(&"basic"):
 		var stacks := GameManager.buff_stacks(&"blade_resonance")
 		if stacks > 0:
 			var caster: Node = inst["caster"]
@@ -407,8 +413,8 @@ func _after_player_hit(inst: Dictionary, hit_def: Dictionary, target: Node3D, ap
 			if int(caster.resonance_counter) >= 3:
 				caster.resonance_counter = 0
 				_spawn_resonant_wave(inst, stacks)
-	# 破甲冲击: RMB heavy hits leave the target vulnerable.
-	if skill.slot == &"heavy":
+	# 破甲冲击: heavy-tagged skill hits leave the target vulnerable.
+	if skill.tags.has(&"heavy"):
 		var stacks := GameManager.buff_stacks(&"armor_break")
 		if stacks > 0 and target.has_method("apply_vulnerability"):
 			target.apply_vulnerability(1.15 if stacks == 1 else 1.25, 4.0 if stacks == 1 else 5.0)
@@ -427,7 +433,7 @@ func _after_player_hit(inst: Dictionary, hit_def: Dictionary, target: Node3D, ap
 			}
 			_push_bonus_area(inst, Vector3(target.global_position.x, 0.0, target.global_position.z), bonus_def, 0.35)
 	# 连锁弹射: gun skill hits bounce to nearby enemies.
-	if skill.class_id == &"gun" and [&"basic_1", &"basic_2", &"basic_3"].has(skill.slot) == false:
+	if skill.class_id == &"gun" and not skill.tags.has(&"basic"):
 		if GameManager.buff_stacks(&"chain_bounce") > 0:
 			_queue_bounce(inst, applied, [], 1)
 
@@ -581,6 +587,16 @@ func _resolve_at_position(hit_def: Dictionary, inst: Dictionary) -> Vector3:
 			pos = Vector3(inst["start"].x, 0.0, inst["start"].z)
 		"endpoint":
 			pos = inst["end"]
+		"front":
+			# Mid-action keyboard anchors: straight ahead (or laterally offset)
+			# from the cast origin along the facing direction.
+			var right_f := Vector3(inst["dir"].z, 0.0, -inst["dir"].x)
+			pos = (Vector3(inst["start"].x, 0.0, inst["start"].z) + inst["dir"] * float(hit_def.get("distance", 4.0))
+				+ right_f * float(hit_def.get("lateral", 0.0)))
+		"aim_offset":
+			var right_a := Vector3(inst["dir"].z, 0.0, -inst["dir"].x)
+			pos = (inst["aim"] + inst["dir"] * float(hit_def.get("distance", 0.0))
+				+ right_a * float(hit_def.get("lateral", 0.0)))
 		"aim", "aim_cluster":
 			pos = inst["aim"]
 		"random_arena":

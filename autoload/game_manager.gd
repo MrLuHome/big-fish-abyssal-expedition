@@ -129,6 +129,9 @@ func recompute_stats() -> void:
 		crit_chance += 0.04
 	elif class_id == "fist":
 		damage_taken_mult *= 0.94
+	elif class_id == "sword":
+		# 浪客身法：闪避更轻盈（与职业面板的被动说明保持一致）。
+		dodge_cooldown -= 0.10
 
 
 func get_room_def() -> Dictionary:

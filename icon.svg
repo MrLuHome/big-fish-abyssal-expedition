@@ -1,23 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="42%" r="72%">
-      <stop offset="0" stop-color="#152a40"/>
-      <stop offset="0.55" stop-color="#07101c"/>
-      <stop offset="1" stop-color="#02050a"/>
+    <radialGradient id="bg" cx="50%" cy="40%" r="76%">
+      <stop offset="0" stop-color="#172b5c"/>
+      <stop offset="0.58" stop-color="#091326"/>
+      <stop offset="1" stop-color="#02050b"/>
     </radialGradient>
-    <linearGradient id="blade" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#66d9ff"/>
-      <stop offset="0.55" stop-color="#e8fbff"/>
-      <stop offset="1" stop-color="#ffffff"/>
+    <linearGradient id="fish" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#8fa8ff"/>
+      <stop offset="0.42" stop-color="#4d6bfe"/>
+      <stop offset="1" stop-color="#253bc7"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faff"/>
+      <stop offset="1" stop-color="#b9cbff"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3150df"/>
+      <stop offset="1" stop-color="#8ea8ff"/>
     </linearGradient>
   </defs>
-  <rect width="256" height="256" rx="44" fill="url(#bg)"/>
-  <circle cx="128" cy="112" r="92" fill="none" stroke="#4fc9ff" stroke-opacity=".18" stroke-width="2"/>
-  <path d="M71 214 L186 39 L206 47 L91 222 Z" fill="url(#blade)"/>
-  <path d="M61 196 L96 222 L83 238 L49 212 Z" fill="#2f8eb9"/>
-  <circle cx="111" cy="80" r="18" fill="#03070d" stroke="#8ee8ff" stroke-width="5"/>
-  <path d="M111 98 L111 155 M111 114 L80 140 M111 114 L142 136 M111 154 L88 195 M111 154 L136 196"
-        fill="none" stroke="#04090f" stroke-width="12" stroke-linecap="round"/>
-  <path d="M111 98 L111 155 M111 114 L80 140 M111 114 L142 136 M111 154 L88 195 M111 154 L136 196"
-        fill="none" stroke="#9cecff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
+  <rect width="256" height="256" rx="52" fill="url(#bg)"/>
+  <circle cx="202" cy="56" r="3" fill="#9fb8ff" opacity=".8"/>
+  <circle cx="44" cy="66" r="2.5" fill="#9fb8ff" opacity=".65"/>
+  <circle cx="58" cy="198" r="2" fill="#9fb8ff" opacity=".5"/>
+  <circle cx="218" cy="182" r="2.5" fill="#c7d6ff" opacity=".65"/>
+  <circle cx="128" cy="128" r="108" fill="none" stroke="#6e8dff" stroke-opacity=".14" stroke-width="2"/>
+  <!-- tail fluke (right) -->
+  <path d="M188 112 C208 79 236 69 240 76 C241 93 227 110 207 125 C228 129 242 145 239 162 C228 169 205 150 187 122 Z"
+        fill="url(#tail)" stroke="#10247d" stroke-width="3" stroke-linejoin="round"/>
+  <!-- dorsal fin -->
+  <path d="M115 61 C126 31 148 24 163 38 C154 46 148 60 146 78 Z" fill="#3453e4" stroke="#10247d" stroke-width="3" stroke-linejoin="round"/>
+  <!-- pectoral fin -->
+  <path d="M99 142 C78 151 71 174 77 186 C93 180 108 164 117 146 Z" fill="#3d5cf0" stroke="#10247d" stroke-width="3" stroke-linejoin="round"/>
+  <!-- fat oval body -->
+  <path d="M42 120 C42 82 75 59 123 59 C170 59 200 83 200 119 C200 155 168 180 120 180 C73 180 42 157 42 120 Z"
+        fill="url(#fish)" stroke="#0c1c68" stroke-width="4"/>
+  <!-- cream belly -->
+  <path d="M68 139 C85 160 108 168 127 168 C152 168 176 154 188 131 C177 159 151 176 120 176 C96 176 77 163 68 139 Z"
+        fill="url(#belly)" opacity=".96"/>
+  <!-- highlight -->
+  <ellipse cx="91" cy="86" rx="25" ry="12" fill="#dbe5ff" opacity=".32" transform="rotate(-15 91 86)"/>
+  <!-- eye -->
+  <circle cx="82" cy="110" r="20" fill="#ffffff" stroke="#0b1a62" stroke-width="3"/>
+  <circle cx="87" cy="112" r="10.5" fill="#081440"/>
+  <circle cx="91" cy="107" r="3.6" fill="#ffffff"/>
+  <!-- little smile -->
+  <path d="M97 136 C107 144 121 144 131 135" fill="none" stroke="#122468" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- cheek -->
+  <ellipse cx="63" cy="131" rx="10" ry="6" fill="#ff9db7" opacity=".55"/>
+  <!-- crown of bubbles -->
+  <circle cx="154" cy="49" r="5.5" fill="none" stroke="#a9c1ff" stroke-width="2.5" opacity=".9"/>
+  <circle cx="169" cy="35" r="3.5" fill="none" stroke="#a9c1ff" stroke-width="2" opacity=".7"/>
+  <circle cx="143" cy="37" r="2.8" fill="#c9d7ff" opacity=".7"/>
 </svg>

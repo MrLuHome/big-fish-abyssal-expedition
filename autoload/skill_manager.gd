@@ -3,6 +3,9 @@ extends Node
 ## it goes through try_cast(), which performs all validation, consumes cooldown
 ## and ultimate charge, and emits exactly one cast_requested(skill) event.
 ## Cooldowns tick in combat time (pause stops them; HitStop slows them).
+##
+## Slots: skill_1..skill_12, ordered A S D F G H Q W E R T Y.
+## skill_12 is the full-screen ultimate (is_ultimate=true) and is charge-gated.
 
 signal cast_requested(skill: SkillData)
 signal cast_denied(slot: StringName, reason: String)
@@ -10,8 +13,20 @@ signal cooldowns_changed
 signal charge_changed(value: float)
 signal skills_changed
 
-const CORE_SLOTS: Array[StringName] = [&"heavy", &"skill_1", &"skill_2", &"skill_3", &"ultimate"]
-const ALL_SLOTS: Array[StringName] = [&"basic_1", &"basic_2", &"basic_3", &"heavy", &"skill_1", &"skill_2", &"skill_3", &"ultimate"]
+const SKILL_SLOTS: Array[StringName] = [
+	&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"skill_5", &"skill_6",
+	&"skill_7", &"skill_8", &"skill_9", &"skill_10", &"skill_11", &"skill_12",
+]
+const ALL_SLOTS: Array[StringName] = [
+	&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"skill_5", &"skill_6",
+	&"skill_7", &"skill_8", &"skill_9", &"skill_10", &"skill_11", &"skill_12",
+]
+const CORE_SLOTS: Array[StringName] = [
+	&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"skill_5", &"skill_6",
+	&"skill_7", &"skill_8", &"skill_9", &"skill_10", &"skill_11", &"skill_12",
+]
+const ULTIMATE_SLOT := &"skill_12"
+const BASIC_SLOTS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 
 var class_id: String = ""
 var skills: Dictionary = {}
@@ -58,8 +73,16 @@ func get_skill(slot: StringName) -> SkillData:
 	return skills.get(slot, null)
 
 
+func get_ultimate_slot() -> StringName:
+	return ULTIMATE_SLOT
+
+
+func get_ultimate_skill() -> SkillData:
+	return skills.get(ULTIMATE_SLOT, null)
+
+
 func get_basic(step: int) -> SkillData:
-	return skills.get(StringName("basic_%d" % clampi(step, 1, 3)), null)
+	return skills.get(BASIC_SLOTS[clampi(step, 1, 3) - 1], null)
 
 
 func get_ultimate_ready() -> bool:
@@ -78,6 +101,8 @@ func get_cooldown_ratio(slot: StringName) -> float:
 	var s: SkillData = get_skill(slot)
 	if s == null:
 		return 0.0
+	if s.is_ultimate:
+		return 1.0 - clampf(ult_charge / 100.0, 0.0, 1.0)
 	var total := maxf(s.cooldown * GameManager.cooldown_mult, 0.001)
 	return clampf(get_cooldown_remaining(slot) / total, 0.0, 1.0)
 
@@ -142,14 +167,23 @@ func on_enemy_hit(level: int, is_kill: bool) -> void:
 	add_charge(gain)
 
 
+func _active_cooldowns(exclude_ultimate: bool = true) -> Array[StringName]:
+	var active: Array[StringName] = []
+	for slot in SKILL_SLOTS:
+		if exclude_ultimate:
+			var s: SkillData = get_skill(slot)
+			if s != null and s.is_ultimate:
+				continue
+		if float(cooldowns.get(slot, 0.0)) > 0.05:
+			active.append(slot)
+	return active
+
+
 func on_enemy_killed() -> void:
 	var stacks := GameManager.buff_stacks(&"cooldown_backflow")
 	if stacks <= 0:
 		return
-	var active: Array[StringName] = []
-	for slot in CORE_SLOTS:
-		if slot != &"ultimate" and float(cooldowns.get(slot, 0.0)) > 0.05:
-			active.append(slot)
+	var active := _active_cooldowns(true)
 	if not active.is_empty():
 		var chosen: StringName = active[GameManager.rng.randi_range(0, active.size() - 1)]
 		var reduction := 2.0 if stacks == 1 else 3.5
@@ -162,14 +196,13 @@ func on_enemy_killed() -> void:
 func reduce_cooldowns(amount: float, exclude: StringName = &"") -> float:
 	## Returns the largest actual reduction so feedback can be matched to it.
 	var largest := 0.0
-	for slot in CORE_SLOTS:
-		if slot == exclude or slot == &"ultimate":
+	for slot in _active_cooldowns(true):
+		if slot == exclude:
 			continue
 		var remaining := float(cooldowns.get(slot, 0.0))
-		if remaining > 0.05:
-			var new_value := maxf(remaining - amount, 0.0)
-			largest = maxf(largest, remaining - new_value)
-			cooldowns[slot] = new_value
+		var new_value := maxf(remaining - amount, 0.0)
+		largest = maxf(largest, remaining - new_value)
+		cooldowns[slot] = new_value
 	if largest > 0.0:
 		cooldowns_changed.emit()
 	return largest

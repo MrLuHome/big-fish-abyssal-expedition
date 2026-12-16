@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+CAPTURE new_menu_sword
+CAPTURE new_menu_gun
+CAPTURE new_menu_fist
+CAPTURE new_stash
+CAPTURE new_settings
+CAPTURE new_combat_idle
+CAPTURE new_combat_hit
+CAPTURE new_skill4_upcut
+CAPTURE new_skill6_whirlwind
+CAPTURE new_skill8_frostwheel
+CAPTURE new_skill10_swordrain
+CAPTURE new_ultimate_aura
+CAPTURE ultimate impact=true
+CAPTURE new_ultimate_impact
+CAPTURE new_pause
+CAPTURE new_reward
+CAPTURE new_portal
+CAPTURE new_boss
+CAPTURE new_result
+CAPTURE_DONE reward=true

@@ -215,20 +215,26 @@ func _build_debris() -> void:
 
 
 func _build_ghosts() -> void:
-	## Lightweight stick-silhouette snapshots. Geometry is shared across the pool;
-	## each ghost owns one fresnel/dissolve material.
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.17
-	torso.height = 0.74
+	## Lightweight fat-fish snapshots (body, head, whale fluke, pectoral fins).
+	## Geometry is shared across the pool; each ghost owns one fresnel/dissolve
+	## material. No stick-figure residue: dashes and dodges show the fish silhouette.
+	var body := SphereMesh.new()
+	body.radius = 0.58
+	body.height = 1.16
+	body.radial_segments = 20
+	body.rings = 10
 	var head := SphereMesh.new()
-	head.radius = 0.23
-	head.height = 0.46
-	var limb := CapsuleMesh.new()
-	limb.radius = 0.085
-	limb.height = 0.52
-	var arm := CapsuleMesh.new()
-	arm.radius = 0.075
-	arm.height = 0.56
+	head.radius = 0.40
+	head.height = 0.80
+	head.radial_segments = 18
+	head.rings = 8
+	var fluke := PrismMesh.new()
+	fluke.size = Vector3(0.86, 0.50, 0.14)
+	var fin := SphereMesh.new()
+	fin.radius = 0.19
+	fin.height = 0.38
+	fin.radial_segments = 14
+	fin.rings = 6
 	var ghost_shader: Shader = load("res://shaders/ghost.gdshader")
 	for i in 8:
 		var root := Node3D.new()
@@ -237,25 +243,27 @@ func _build_ghosts() -> void:
 		mat.shader = ghost_shader
 		mat.set_shader_parameter("tint", Color(0.55, 0.85, 1.0))
 		mat.set_shader_parameter("progress", 0.0)
-		# torso tilted forward, head forward, arms swept back, legs in a lunge
-		_add_ghost_part(root, torso, Vector3(0, 1.18, 0), Vector3(-0.42, 0, 0), mat)
-		_add_ghost_part(root, head, Vector3(0, 1.69, -0.19), Vector3.ZERO, mat)
-		_add_ghost_part(root, limb, Vector3(-0.15, 0.47, 0.27), Vector3(0.55, 0, 0.1), mat)
-		_add_ghost_part(root, limb, Vector3(0.16, 0.47, -0.32), Vector3(-0.66, 0, -0.08), mat)
-		_add_ghost_part(root, arm, Vector3(-0.32, 1.25, 0.3), Vector3(1.0, 0, 0.32), mat)
-		_add_ghost_part(root, arm, Vector3(0.33, 1.3, 0.23), Vector3(-0.85, 0, -0.38), mat)
+		# chubby oval body, big head, up-swept whale fluke and two side fins
+		_add_ghost_part(root, body, Vector3(0, 1.0, 0.04), Vector3.ZERO, mat, Vector3(0.86, 0.76, 1.24))
+		_add_ghost_part(root, head, Vector3(0, 1.02, -0.57), Vector3.ZERO, mat, Vector3(1.0, 0.94, 0.95))
+		_add_ghost_part(root, fluke, Vector3(0, 1.16, 0.98), Vector3(0.30, 0, 0), mat, Vector3(1.0, 1.0, 1.0))
+		_add_ghost_part(root, fin, Vector3(-0.55, 0.92, -0.1), Vector3(0.0, 0.0, -0.58), mat, Vector3(0.52, 1.0, 0.95))
+		_add_ghost_part(root, fin, Vector3(0.55, 0.92, -0.1), Vector3(0.0, 0.0, 0.58), mat, Vector3(0.52, 1.0, 0.95))
+		_add_ghost_part(root, fin, Vector3(0, 1.55, 0.32), Vector3(0.36, 0, 0), mat, Vector3(0.5, 0.85, 1.0))
 		root.visible = false
 		_root.add_child(root)
 		_ghosts.append(root)
 		_ghost_states.append({"active": false, "t": 0.0, "duration": 0.3})
 
 
-func _add_ghost_part(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material) -> void:
+func _add_ghost_part(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material,
+		part_scale: Vector3 = Vector3.ONE) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
+	mi.scale = part_scale
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
@@ -993,6 +1001,9 @@ func warm_up_shaders() -> void:
 	PostProcessDirector.request_radial_blur(0.2, 0.02, 0)
 	PostProcessDirector.request_heat(0.2, 0.02, 0)
 	PostProcessDirector.request_impact(1, 0, true)
+	PostProcessDirector.request_ultimate_visual("sword", Color(0.47, 0.86, 1.0), 0.02)
+	PostProcessDirector.request_ultimate_visual("gun", Color(1.0, 0.69, 0.28), 0.02)
+	PostProcessDirector.request_ultimate_visual("fist", Color(1.0, 0.42, 0.22), 0.02)
 	# Decal projection pipelines: compile every texture now, then return the
 	# off-screen marks so the real battlefield starts empty.
 	for kind in ["crack_blue", "crack_orange", "scorch", "slash", "ring", "sword_lines"]:

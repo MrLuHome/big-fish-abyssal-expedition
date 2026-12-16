@@ -20,7 +20,7 @@ var player: Player
 var menu_room: Room
 var menu_anchor: Node3D
 var menu_hero_holder: Node3D
-var menu_rig: StickRig
+var menu_rig: FishRig
 var menu_camera: CameraRig
 
 var transitioning := false
@@ -155,7 +155,7 @@ func _build_menu_backdrop() -> void:
 	# Hero stands slightly left of where the camera looks, leaving the class panel clear.
 	menu_anchor = Node3D.new()
 	menu_anchor.name = "MenuCameraTarget"
-	menu_anchor.position = Vector3(1.22, 0.0, 0.65)
+	menu_anchor.position = Vector3(0.88, 0.0, 0.65)
 	menu_room.add_child(menu_anchor)
 	menu_hero_holder = Node3D.new()
 	menu_hero_holder.name = "HeroPreview"
@@ -179,9 +179,12 @@ func _spawn_menu_rig(class_id: String) -> void:
 	if menu_rig != null and is_instance_valid(menu_rig):
 		menu_hero_holder.remove_child(menu_rig)
 		menu_rig.queue_free()
-	menu_rig = StickRig.new()
+	menu_rig = FishRig.new()
 	menu_rig.name = "PreviewRig"
 	menu_hero_holder.add_child(menu_rig)
+	# Fish is ~2m long; slightly reduce the menu preview so the outfit reads
+	# without covering the title or the class panel.
+	menu_rig.scale = Vector3(0.80, 0.80, 0.80)
 	menu_rig.setup(class_id)
 	menu_rig.set_locomotion(0.0, 0.0)
 
@@ -413,13 +416,8 @@ func _on_run_ended(result: Dictionary) -> void:
 	stash_panel.visible = false
 	hud.set_hud_visible(false)
 	menu.visible = false
-	Input.action_release("attack")
-	Input.action_release("heavy")
-	Input.action_release("skill_1")
-	Input.action_release("skill_2")
-	Input.action_release("skill_3")
-	Input.action_release("ultimate")
-	Input.action_release("dodge")
+	for action in InputSetup.ACTIONS:
+		Input.action_release(action)
 	current_flow = "result"
 	transitioning = false
 	result_screen.show_result(result)
