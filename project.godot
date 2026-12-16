@@ -1,0 +1,68 @@
+; Engine configuration file.
+; 《火柴人：深渊远征》 — Godot 4.8.stable / Forward+
+config_version=5
+
+[application]
+
+config/name="火柴人：深渊远征"
+config/description="极简剪影 × 极致 PC 战斗光影与特效 — 暗黑动作 Roguelite 纵向切片"
+run/main_scene="res://scenes/main/main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.006, 0.008, 0.014, 1)
+boot_splash/show_image=false
+config/version="0.9.0"
+
+[autoload]
+
+SaveManager="*res://autoload/save_manager.gd"
+AudioManager="*res://autoload/audio_manager.gd"
+GameManager="*res://autoload/game_manager.gd"
+HitstopManager="*res://autoload/hitstop_manager.gd"
+PostProcessDirector="*res://autoload/post_process_director.gd"
+VFXPoolManager="*res://autoload/vfx_pool_manager.gd"
+DecalManager="*res://autoload/decal_manager.gd"
+CombatFeedbackManager="*res://autoload/combat_feedback_manager.gd"
+SceneRouter="*res://autoload/scene_router.gd"
+SkillManager="*res://autoload/skill_manager.gd"
+AttackResolver="*res://autoload/attack_resolver.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="Player"
+3d_physics/layer_3="Enemy"
+3d_physics/layer_4="Obstacle"
+
+[physics]
+
+3d/default_gravity=24.0
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="forward_plus"
+textures/default_filters/use_nearest_mipmap_filter=false
+anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/screen_space_aa=1
+environment/defaults/default_clear_color=Color(0.004, 0.006, 0.012, 1)
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
+global_illumination/gi/use_half_resolution=true
+occlusion_culling/use_occlusion_culling=false

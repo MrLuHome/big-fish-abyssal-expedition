@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FLOW start menu tests
+FLOW bring-up a run
+FLOW basic chain + hitstop
+FLOW input buffer + dodge cancel + perfect dodge
+FLOW dodge cancel
+FLOW room clear → reward → portal
+FLOW rooms 1 → 2 → boss (synthetic kills to test progression)
+FLOW boss phase transitions
+FLOW boss attack families
+FLOW boss death → victory report
+FLOW back to menu + state cleanup
+FLOW pause / settings / resume / retry
+FLOW_RESULT passed=166 failed=0
+WARNING: 9 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
